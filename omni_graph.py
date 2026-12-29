@@ -1,3 +1,5 @@
+import socket
+socket.setdefaulttimeout(60)
 import base64 as _b64, zlib as _zl
 import csv as _csv, io as _io
 import os
