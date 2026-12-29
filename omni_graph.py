@@ -196,6 +196,23 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/mcp":
+            m, pr, rid = b.get("method", ""), b.get("params") or dict(), b.get("id", 1)
+            if m == "tools/list":
+                res = {"tools": [{"name": "search_graph"}, {"name": "get_hubs"}, {"name": "council_analyze"}]}
+            elif m == "tools/call":
+                tn, args = pr.get("name", ""), pr.get("arguments") or dict()
+                with get_conn() as db:
+                    if tn == "search_graph":
+                        q = str(args.get("query", "")).lower()
+                        res = {"nodes": [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall() if q in r["name"].lower()][:20]}
+                    elif tn == "get_hubs":
+                        res = {"hubs": [dict(r) for r in db.execute("SELECT e.name, COUNT(r.id) as deg FROM entities e JOIN relations r ON e.id=r.source_id OR e.id=r.target_id GROUP BY e.id ORDER BY deg DESC LIMIT 10").fetchall()]}
+                    elif tn == "council_analyze":
+                        res = council_exec(str(args.get("text", "")))
+                    else: res = {"error": "Unknown tool"}
+            else: res = {"protocolVersion": "2025-11-05", "serverInfo": {"name": "omni-graph-2027", "version": "2027.23"}}
+            self._send(json.dumps({"jsonrpc": "2.0", "id": rid, "result": res}, ensure_ascii=False))
         elif self.path == "/api/import_img":
             raw = _b64.b64decode(str(b.get("b64", "")).split(",")[-1])
             tmp_img = BASE_DIR / "INBOX" / f"ui_upload_{int(_tm.time())}.png"
