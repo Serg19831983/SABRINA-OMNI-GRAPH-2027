@@ -87,6 +87,10 @@ class Handler(BaseHTTPRequestHandler):
             p = urllib.parse.urlparse(self.path); qs = urllib.parse.parse_qs(p.query)
             if p.path == "/":
                 self._send((BASE_DIR / "ui_enterprise.html").read_text(encoding="utf-8"), "text/html; charset=utf-8")
+            elif p.path == "/api/hubs":
+                with get_conn() as db:
+                    rows = db.execute("SELECT e.id, e.name, e.entity_type, COUNT(r.id) as deg FROM entities e JOIN relations r ON e.id=r.source_id OR e.id=r.target_id GROUP BY e.id ORDER BY deg DESC LIMIT 12").fetchall()
+                self._send(json.dumps({"hubs": [dict(r) for r in rows]}, ensure_ascii=False))
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
