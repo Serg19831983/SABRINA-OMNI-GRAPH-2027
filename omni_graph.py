@@ -188,6 +188,13 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/import_img":
+            raw = _b64.b64decode(str(b.get("b64", "")).split(",")[-1])
+            tmp_img = BASE_DIR / "INBOX" / f"ui_upload_{int(_tm.time())}.png"
+            tmp_img.parent.mkdir(exist_ok=True)
+            tmp_img.write_bytes(raw)
+            _sp.run([_sys.executable, str(BASE_DIR / "vision_inbox_worker.py")], timeout=120)
+            self._send(json.dumps({"ok": True}))
         elif self.path == "/api/import_pdf":
             raw = _b64.b64decode(str(b.get("b64", "")).split(",")[-1])
             txt = _extract_pdf_text(raw)
