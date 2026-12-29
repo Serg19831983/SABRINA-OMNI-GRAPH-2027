@@ -119,9 +119,9 @@ c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.delta
 function resetLayout(){pos={};hlIds=new Set();cam={x:0,y:0,z:1};}
 async function load(){try{const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}catch(e){console.error(e);}}
 async function runCouncil(){
-  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
+  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';if(String('НЕЙРОСЕТИ ДУМАЮТ...').length>60)showAiModal('НЕЙРОСЕТИ ДУМАЮТ...');
   const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());
-  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';
+  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';if(String('ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ').length>60)showAiModal('ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ');
   const out=document.getElementById('councilOut');out.innerHTML='';
   Object.entries(r.reports||{}).forEach(([m,txt])=>{out.innerHTML+=`<div class="rep-item"><b>${m}</b>${txt}</div>`;});
   load();
@@ -140,5 +140,21 @@ async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json(
 async function makeCivicDoc(){const t=prompt('Об\'єкт/фігурант для перевірки (або пусто):',q.value||'');if(t===null)return;const tp=prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):','Запит на публічну інформацію')||'Запит на публічну інформацію';const r=await fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({target:t,type:tp})}).then(x=>x.json());const w=window.open('','_blank');w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">'+r.doc+'</pre>');}
 resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();loop();
 </script>
-<script>function dlCouncilMd(){const t=document.getElementById('councilOut').innerText;if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='COUNCIL_REPORT_2027.md';a.click();}</script></body>
+<script>function dlCouncilMd(){const t=document.getElementById('councilOut').innerText;if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='COUNCIL_REPORT_2027.md';a.click();}</script>
+<div id="aiModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);z-index:9999;align-items:center;justify-content:center;">
+  <div style="width:76%;max-width:960px;max-height:84vh;background:#0f172a;border:2px solid #38bdf8;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(56,189,248,0.3);">
+    <div style="padding:12px 18px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#38bdf8;font-size:15px;">🧠 ВЕРДИКТ СОВЕТА НЕЙРОСЕТЕЙ (SABRINA AI COUNCIL)</strong>
+      <div>
+        <button onclick="dlAiModal()" style="padding:5px 12px;background:#0ea5e9;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;margin-right:8px;">💾 Скачать .MD</button>
+        <button onclick="document.getElementById('aiModalOverlay').style.display='none'" style="padding:5px 12px;background:#ef4444;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;">✕ Закрыть</button>
+      </div>
+    </div>
+    <div id="aiModalBody" style="padding:18px;overflow-y:auto;white-space:pre-wrap;color:#f1f5f9;font-size:14px;line-height:1.55;"></div>
+  </div>
+</div>
+<script>
+function showAiModal(txt){if(!txt||txt.length<15)return;document.getElementById('aiModalBody').innerText=txt;if(String(txt).length>60)showAiModal(txt);document.getElementById('aiModalOverlay').style.display='flex';}
+function dlAiModal(){const t=document.getElementById('aiModalBody').innerText;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='SABRINA_COUNCIL_VERDICT.md';a.click();}
+</script></body>
 </html>
