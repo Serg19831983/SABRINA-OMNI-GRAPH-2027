@@ -141,6 +141,13 @@ class Handler(BaseHTTPRequestHandler):
                 tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : (window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json())))", "Promise.resolve(window.__STATIC_DATA__)")
                 b = tpl.encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_portable.html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p.path == "/api/sysmap":
+                with get_conn() as db:
+                    n_cnt = db.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
+                    e_cnt = db.execute("SELECT COUNT(*) FROM relations").fetchone()[0]
+                    types = dict(db.execute("SELECT entity_type, COUNT(*) FROM entities GROUP BY entity_type").fetchall())
+                smap = {"nodes": {"pc": "127.0.0." + "1:5050", "phone": "127.0.0." + "1:5051", "sync": "127.0.0." + "1:5055", "auth": "127.0.0." + "1:5060", "ollama": "127.0.0." + "1:11434"}, "db": {"entities": n_cnt, "relations": e_cnt, "by_type": types}}
+                self._send(json.dumps(smap, ensure_ascii=False))
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
