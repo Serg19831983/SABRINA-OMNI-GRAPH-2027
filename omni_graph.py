@@ -1,3 +1,5 @@
+from license_manager import verify_key
+import html as _html
 #!/usr/bin/env python3
 import concurrent.futures, hashlib, json, math, os, queue, re, sqlite3, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,6 +89,16 @@ class Handler(BaseHTTPRequestHandler):
         if p.path == "/":
             b = build_ui().encode("utf-8"); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
         elif p.path == "/api/graph": self._json(get_graph("all", qs.get("q", [""])[0]))
+        elif p.path == "/report":
+            eid = int(qs.get("id", ["1"])[0])
+            with get_conn() as db:
+                ent = db.execute("SELECT * FROM entities WHERE id=?", (eid,)).fetchone()
+                rels = db.execute("SELECT r.label, e1.name AS s, e2.name AS d FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE r.source_id=? OR r.target_id=?", (eid, eid)).fetchall()
+            rows = "".join(f"<tr><td>{_html.escape(r['s'])}</td><td><b>{_html.escape(r['label'])}</b></td><td>{_html.escape(r['d'])}</td></tr>" for r in rels)
+            title = _html.escape(ent["name"]) if ent else "Unknown"
+            doc = f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Report #{eid}</title><style>body{{font-family:sans-serif;padding:30px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #ccc;padding:8px}}</style></head><body><h1>DOSSIER: {title}</h1><table><tr><th>Source</th><th>Relation</th><th>Target</th></tr>{rows}</table><script>window.print();</script></body></html>"
+            b = doc.encode("utf-8")
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
         elif p.path == "/api/health": self._json({"ok": True})
         else: self._json({"error": "404"}, 404)
 if __name__ == "__main__":
