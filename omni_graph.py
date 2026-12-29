@@ -1,3 +1,4 @@
+import collections as _col
 import subprocess as _sp, sys as _sys
 #!/usr/bin/env python3
 import concurrent.futures, html, json, os, sqlite3, threading, time, urllib.parse, urllib.request
@@ -97,6 +98,25 @@ class Handler(BaseHTTPRequestHandler):
                 lines = ["Source;Source_Code;Relation;Target;Target_Code;Ref"] + [f"{r[0]};{r[1] or ''};{r[2]};{r[3]};{r[4] or ''};{r[5]}" for r in rows]
                 b = ("\ufeff" + "\n".join(lines)).encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_export.csv"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p.path == "/api/path":
+                a, b = qs.get("a", [""])[0].lower(), qs.get("b", [""])[0].lower()
+                with get_conn() as db:
+                    ns = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM entities").fetchall()}
+                    adj = _col.defaultdict(list)
+                    for r in db.execute("SELECT source_id, target_id, label FROM relations").fetchall():
+                        adj[r["source_id"]].append((r["target_id"], r["label"]))
+                        adj[r["target_id"]].append((r["source_id"], r["label"]))
+                starts = [i for i, n in ns.items() if a and a in n.lower()]
+                ends = {i for i, n in ns.items() if b and b in n.lower()}
+                chain = list()
+                q_bfs = _col.deque([(s, [ns[s]]) for s in starts])
+                vis = set(starts)
+                while q_bfs:
+                    cur, path = q_bfs.popleft()
+                    if cur in ends: chain = path; break
+                    for nxt, lbl in adj[cur]:
+                        if nxt not in vis: vis.add(nxt); q_bfs.append((nxt, path + [f"--({lbl})-->", ns[nxt]]))
+                self._send(json.dumps({"chain": " ".join(chain) if chain else "Связь не найдена"}, ensure_ascii=False))
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
