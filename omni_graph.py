@@ -57,7 +57,7 @@ def _extract_pdf_text(raw_bytes):
     return " ".join(out)[:6000]
 
 def _rrf_search(q, all_rows):
-    ql = q.lower()
+    ql = urllib.parse.unquote(q).lower()
     txt_rank = {r["id"]: i + 1 for i, r in enumerate([r for r in all_rows if ql in r["name"].lower() or ql in str(r.get("code") or "").lower()])}
     vec_rows = _vec_search(q, 30)
     vec_rank = {r["id"]: i + 1 for i, r in enumerate(vec_rows)}
@@ -155,6 +155,11 @@ class Handler(BaseHTTPRequestHandler):
                 tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : (window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json())))", "Promise.resolve(window.__STATIC_DATA__)")
                 b = tpl.encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_portable.html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p.path == "/api/audit":
+                with get_conn() as db:
+                    dup_codes = [dict(r) for r in db.execute("SELECT code, COUNT(*) c, GROUP_CONCAT(name, ' | ') names FROM entities WHERE code IS NOT NULL AND code != '' GROUP BY code HAVING c > 1").fetchall()]
+                    conflicts = [dict(r) for r in db.execute("SELECT e.name target, COUNT(DISTINCT r.source_id) owners, GROUP_CONCAT(e1.name || ' (' || r.label || ')', '; ') details FROM relations r JOIN entities e ON r.target_id=e.id JOIN entities e1 ON r.source_id=e1.id WHERE LOWER(r.label) LIKE '%керівник%' OR LOWER(r.label) LIKE '%власник%' GROUP BY r.target_id HAVING owners > 1").fetchall()]
+                self._send(json.dumps({"dup_codes": dup_codes, "conflicts": conflicts}, ensure_ascii=False))
             elif p.path == "/api/clusters":
                 with get_conn() as db:
                     ns = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM entities").fetchall()}
