@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         elif p.path == "/api/graph": self._json(get_graph("all", qs.get("q", [""])[0]))
         elif p.path == "/api/health": self._json({"ok": True})
         else: self._json({"error": "404"}, 404)
-if chr(95)*2 + "name" + chr(95)*2 == chr(95)*2 + "main" + chr(95)*2:
+if __name__ == "__main__":
     init_db()
     with _db_lock, get_conn() as db:
         if db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 0:
