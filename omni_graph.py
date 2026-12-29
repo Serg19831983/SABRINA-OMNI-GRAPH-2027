@@ -244,6 +244,22 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/civic_doc":
+            target = str(b.get("target", "")).strip()
+            dtype = str(b.get("type", "Запит на публічну інформацію")).strip()
+            organ = str(b.get("organ", "Київська міська державна адміністрація (КМДА), вул. Хрещатик, 36, м. Київ, 01001")).strip()
+            with get_conn() as db:
+                ents = [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall() if not target or target.casefold() in r["name"].casefold()]
+                eids = {e["id"] for e in ents}
+                rels = [dict(r) for r in db.execute("SELECT e1.name s, r.label l, e2.name t FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id").fetchall() if not target or target.casefold() in r["s"].casefold() or target.casefold() in r["t"].casefold()]
+            facts = "\n".join([f"- {e['name']} (Код: {e.get('code') or 'н/д'})" for e in ents[:10]] + [f"- Зв'язок: {r['s']} -> [{r['l']}] -> {r['t']}" for r in rels[:15]])
+            prompt = (
+                f"Склади офіційний юридичний документ українською мовою. Тип: {dtype}. Адресат: {organ}. "
+                f"Обов'язково застосуй норми ЗУ 'Про звернення громадян' (ст. 5, 7, 15, 20) або ЗУ 'Про доступ до публічної інформації' (ст. 19, 20 - відповідь 5 робочих днів) для унеможливлення формальної відписки. "
+                f"Включи виявлені факти з бази:\n{facts}\nЗалиш поля [ПІБ ЗАЯВНИКА], [АДРЕСА], [ТЕЛЕФОН/EMAIL], [ДАТА/ПІДПИС]."
+            )
+            res = council_exec(prompt)
+            self._send(json.dumps({"doc": res.get("summary") or str(res)}, ensure_ascii=False))
         elif self.path == "/mcp":
             m, pr, rid = b.get("method", ""), b.get("params") or dict(), b.get("id", 1)
             if m == "tools/list":
