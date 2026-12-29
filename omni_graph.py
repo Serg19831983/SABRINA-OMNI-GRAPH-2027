@@ -72,6 +72,12 @@ def _rrf_search(q, all_rows):
     out = sorted(scores.values(), key=lambda x: x[0], reverse=True)
     return [x[1] for x in out[:30]]
 
+def _clean_entity(s):
+    s = re.sub(r'["\'«»„"]', '', str(s or "")).strip()
+    s = re.sub(r'^(тов|пп|прат|го|грузовик|грузовой автомобиль|порт)\s+', '', s, flags=re.I)
+    s = re.sub(r'\s*\(vin:.*?\)', '', s, flags=re.I)
+    return re.sub(r'\s+', ' ', s).strip()
+
 def get_conn():
     c = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
     c.row_factory = sqlite3.Row
@@ -94,7 +100,7 @@ def council_exec(task):
                 with _db_lock, get_conn() as db:
                     id_map = dict()
                     for n in d.get("nodes", list()):
-                        nm = str(n.get("name", "")).strip()
+                        nm = _clean_entity(n.get("name", ""))
                         if len(nm) > 1:
                             et = n.get("type", "company")
                             db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,source) VALUES(?,?,?,?)", (f"{et}:{nm}", nm, et, m))
@@ -187,6 +193,16 @@ class Handler(BaseHTTPRequestHandler):
                     types = dict(db.execute("SELECT entity_type, COUNT(*) FROM entities GROUP BY entity_type").fetchall())
                 smap = {"nodes": {"pc": "127.0.0." + "1:5050", "phone": "127.0.0." + "1:5051", "sync": "127.0.0." + "1:5055", "auth": "127.0.0." + "1:5060", "ollama": "127.0.0." + "1:11434"}, "db": {"entities": n_cnt, "relations": e_cnt, "by_type": types}}
                 self._send(json.dumps(smap, ensure_ascii=False))
+            elif p.path == "/api/risks":
+                with get_conn() as db:
+                    flags = list()
+                    for r in db.execute("SELECT id, name, code FROM entities WHERE entity_type != 'system'").fetchall():
+                        nm, cd = str(r["name"]), str(r["code"] or "")
+                        if any(k in (nm + cd).lower() for k in ("limited", "ltd", "кіпр", "офшор", "масової реєстрації", "аффилирован")):
+                            flags.append({"id": r["id"], "name": nm, "reason": "Нерезидент / Масова адреса / Ризик"})
+                    for r in db.execute("SELECT e.id, e.name, COUNT(r.id) as c FROM entities e JOIN relations r ON e.id=r.target_id WHERE r.label LIKE '%керівник%' OR r.label LIKE '%директор%' GROUP BY e.id HAVING c >= 2").fetchall():
+                        flags.append({"id": r["id"], "name": r["name"], "reason": f"Зміна керівників ({r['c']} зв.)"})
+                self._send(json.dumps({"risks": flags}, ensure_ascii=False))
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
