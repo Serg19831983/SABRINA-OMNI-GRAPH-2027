@@ -203,6 +203,8 @@ class Handler(BaseHTTPRequestHandler):
                     for r in db.execute("SELECT e.id, e.name, COUNT(r.id) as c FROM entities e JOIN relations r ON e.id=r.target_id WHERE r.label LIKE '%керівник%' OR r.label LIKE '%директор%' GROUP BY e.id HAVING c >= 2").fetchall():
                         flags.append({"id": r["id"], "name": r["name"], "reason": f"Зміна керівників ({r['c']} зв.)"})
                 self._send(json.dumps({"risks": flags}, ensure_ascii=False))
+            elif p.path == "/favicon.ico":
+                self.send_response(204); self.end_headers()
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
@@ -334,6 +336,13 @@ class Handler(BaseHTTPRequestHandler):
                 urllib.request.urlopen(urllib.request.Request(u, data=json.dumps({"chat_id": cid, "text": msg}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"), timeout=8).read()
                 sent = True
             self._send(json.dumps({"sent": sent, "preview": msg}, ensure_ascii=False))
+        elif self.path == "/api/web_osint":
+            q = str(b.get("query", "")).strip()
+            u = "https://duckduckgo.com" + urllib.parse.quote(q)
+            raw = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("utf-8", errors="ignore")
+            snips = " ".join(re.sub(r"<[^>]+>", " ", m) for m in re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', raw, re.S))[:4500]
+            res = council_exec(f"Запит: {q}\nЗнайдено в мережі: {snips}") if snips else {"error": "No snippets"}
+            self._send(json.dumps({"ok": True, "snippets": snips[:600], "ai": res}, ensure_ascii=False))
         elif self.path == "/api/auto360":
             q = str(b.get("query", "")).strip()
             digits = "".join(c for c in q if c.isdigit())
