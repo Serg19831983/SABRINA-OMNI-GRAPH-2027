@@ -1,3 +1,4 @@
+from cuda_vec_engine import gpu_cosine_scores
 import socket
 socket.setdefaulttimeout(60)
 import base64 as _b64, zlib as _zl
