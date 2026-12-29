@@ -91,6 +91,12 @@ class Handler(BaseHTTPRequestHandler):
                 with get_conn() as db:
                     rows = db.execute("SELECT e.id, e.name, e.entity_type, COUNT(r.id) as deg FROM entities e JOIN relations r ON e.id=r.source_id OR e.id=r.target_id GROUP BY e.id ORDER BY deg DESC LIMIT 12").fetchall()
                 self._send(json.dumps({"hubs": [dict(r) for r in rows]}, ensure_ascii=False))
+            elif p.path == "/export.csv":
+                with get_conn() as db:
+                    rows = db.execute("SELECT e1.name, e1.code, r.label, e2.name, e2.code, r.source_ref FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id").fetchall()
+                lines = ["Source;Source_Code;Relation;Target;Target_Code;Ref"] + [f"{r[0]};{r[1] or ''};{r[2]};{r[3]};{r[4] or ''};{r[5]}" for r in rows]
+                b = ("\ufeff" + "\n".join(lines)).encode("utf-8")
+                self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_export.csv"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
