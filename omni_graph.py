@@ -123,14 +123,15 @@ class Handler(BaseHTTPRequestHandler):
                 starts = [i for i, n in ns.items() if a and a in n.lower()]
                 ends = {i for i, n in ns.items() if b and b in n.lower()}
                 chain = list()
-                q_bfs = _col.deque([(s, [ns[s]]) for s in starts])
+                ids_path = list()
+                q_bfs = _col.deque([(s, [ns[s]], [s]) for s in starts])
                 vis = set(starts)
                 while q_bfs:
-                    cur, path = q_bfs.popleft()
-                    if cur in ends: chain = path; break
+                    cur, path, pids = q_bfs.popleft()
+                    if cur in ends: chain = path; ids_path = pids; break
                     for nxt, lbl in adj[cur]:
-                        if nxt not in vis: vis.add(nxt); q_bfs.append((nxt, path + [f"--({lbl})-->", ns[nxt]]))
-                self._send(json.dumps({"chain": " ".join(chain) if chain else "Связь не найдена"}, ensure_ascii=False))
+                        if nxt not in vis: vis.add(nxt); q_bfs.append((nxt, path + [f"--({lbl})-->", ns[nxt]], pids + [nxt]))
+                self._send(json.dumps({"chain": " ".join(chain) if chain else "Связь не найдена", "ids": ids_path}, ensure_ascii=False))
             elif p.path == "/export.html":
                 with get_conn() as db:
                     ns = [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall()]

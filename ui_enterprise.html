@@ -48,7 +48,7 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
 </div>
 <script>
 const c=document.getElementById('c'),ctx=c.getContext('2d');
-let ns=[],es=[],pos={},drag=null,cam={x:0,y:0,z:1},pan=null;
+let ns=[],es=[],pos={},drag=null,hlIds=new Set(),cam={x:0,y:0,z:1},pan=null;
 const colors={person:'#38bdf8',company:'#a85bfa',vehicle:'#10b981',doc:'#f59e0b'};
 function resize(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
 window.onresize=resize;
@@ -78,12 +78,12 @@ function loop(){
   ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.z,cam.z);
   es.forEach(e=>{
     let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
-    ctx.strokeStyle='rgba(56,189,248,0.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    const isHl=hlIds.has(e.source_id)&&hlIds.has(e.target_id);ctx.strokeStyle=isHl?'#fbbf24':'rgba(56,189,248,0.35)';ctx.lineWidth=isHl?3.5:1.5;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
     let mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
     ctx.fillStyle='#94a3b8';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.fillText(e.label,mx,my-4);
   });
   ns.forEach(n=>{
-    let p=pos[n.id],col=colors[n.entity_type]||'#38bdf8';
+    let p=pos[n.id],col=hlIds.has(n.id)?'#fbbf24':(colors[n.entity_type]||'#38bdf8');
     ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fillStyle=col;
     ctx.beginPath();ctx.arc(p.x,p.y,13,0,6.28);ctx.fill();ctx.shadowBlur=0;
     ctx.fillStyle='#f8fafc';ctx.font='600 12px Segoe UI';ctx.textAlign='center';
@@ -102,7 +102,7 @@ c.onpointerdown=ev=>{
 c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.y;}else if(pan){cam.x=ev.clientX-pan.x;cam.y=ev.clientY-pan.y;}};
 c.onpointerup=()=>{drag=null;pan=null;};
 c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
-function resetLayout(){pos={};cam={x:0,y:0,z:1};}
+function resetLayout(){pos={};hlIds=new Set();cam={x:0,y:0,z:1};}
 async function load(){const r=await fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}
 async function runCouncil(){
   const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
