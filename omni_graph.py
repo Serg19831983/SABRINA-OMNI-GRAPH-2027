@@ -1,3 +1,4 @@
+import csv as _csv, io as _io
 import os
 import re
 import shutil as _sh, time as _tm
@@ -126,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     es = [dict(r) for r in db.execute("SELECT source_id, target_id, label FROM relations").fetchall()]
                 tpl = (BASE_DIR / "ui_enterprise.html").read_text(encoding="utf-8")
                 snap = f"<script>window.__STATIC_DATA__={json.dumps({'nodes': ns, 'edges': es}, ensure_ascii=False)};</script>"
-                tpl = tpl.replace("</head>", snap + "</head>").replace("fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json())", "Promise.resolve(window.__STATIC_DATA__)")
+                tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json()))", "Promise.resolve(window.__STATIC_DATA__)")
                 b = tpl.encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_portable.html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             elif p.path == "/api/health":
@@ -177,6 +178,22 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/import_csv":
+            raw = str(b.get("csv", "")).strip()
+            lines = raw.splitlines()
+            delim = ";" if (lines and ";" in lines[0]) else ","
+            added = 0
+            with _db_lock, get_conn() as db:
+                for row in _csv.reader(_io.StringIO(raw), delimiter=delim):
+                    if len(row) == 3 and row[0].strip() and row[2].strip():
+                        s, lbl, d = row[0].strip(), row[1].strip() or "Link", row[2].strip()
+                        for nm in (s, d):
+                            db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,source) VALUES(?,?,'company','csv')", (f"company:{nm}", nm))
+                        sid = db.execute("SELECT id FROM entities WHERE ext_id=?", (f"company:{s}",)).fetchone()[0]
+                        did = db.execute("SELECT id FROM entities WHERE ext_id=?", (f"company:{d}",)).fetchone()[0]
+                        added += db.execute("INSERT OR IGNORE INTO relations(source_id,target_id,label,source_ref) VALUES(?,?,?,'csv')", (sid, did, lbl)).rowcount
+                db.commit()
+            self._send(json.dumps({"added": added}))
         elif self.path == "/api/tg_send":
             eid = int(b.get("id", 0))
             tok, cid = os.environ.get("TG_BOT_TOKEN", ""), os.environ.get("TG_CHAT_ID", "")
