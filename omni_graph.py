@@ -127,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     es = [dict(r) for r in db.execute("SELECT source_id, target_id, label FROM relations").fetchall()]
                 tpl = (BASE_DIR / "ui_enterprise.html").read_text(encoding="utf-8")
                 snap = f"<script>window.__STATIC_DATA__={json.dumps({'nodes': ns, 'edges': es}, ensure_ascii=False)};</script>"
-                tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json()))", "Promise.resolve(window.__STATIC_DATA__)")
+                tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : (window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json())))", "Promise.resolve(window.__STATIC_DATA__)")
                 b = tpl.encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_portable.html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
             elif p.path == "/api/health":
