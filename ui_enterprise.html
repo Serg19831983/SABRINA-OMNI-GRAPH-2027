@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SABRINA OMNI-GRAPH 2027 // ENTERPRISE COMMAND</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#060913;color:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{background:rgba(15,23,42,.95);border-bottom:1px solid #1e293b;padding:10px 18px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:15px;letter-spacing:1px;color:#38bdf8;margin-right:auto}
+.badge{background:#064e3b;color:#34d399;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #059669}
+input{background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px 12px;border-radius:6px;font-size:13px;outline:none}
+input:focus{border-color:#38bdf8}
+button{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}
+button:hover{opacity:.9}
+.layout{display:flex;flex:1;overflow:hidden}
+.canvas-wrap{flex:1;position:relative;background:radial-gradient(circle at center,#0f172a 0%,#060913 100%)}
+canvas{width:100%;height:100%;display:block;cursor:grab}
+.sidebar{width:380px;background:#0b1120;border-left:1px solid #1e293b;display:flex;flex-direction:column;padding:14px;gap:12px;overflow-y:auto}
+.panel{background:#111827;border:1px solid #1f2937;border-radius:8px;padding:12px}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:8px}
+textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;color:#f1f5f9;border-radius:6px;padding:8px;font-size:12px;resize:none;margin-bottom:8px}
+.rep-item{background:#0f172a;border-left:3px solid #38bdf8;padding:8px;margin-top:8px;font-size:12px;border-radius:4px}
+.rep-item b{color:#38bdf8;display:block;margin-bottom:3px}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">SABRINA OMNI-GRAPH 2027 // APEX COMMAND</span>
+  <span class="badge">RTX 3060 CLUSTER ONLINE</span>
+  <input id="q" placeholder="Фильтр объектов..." oninput="load()">
+  <button onclick="resetLayout()">Сброс орбит</button>
+</header>
+<div class="layout">
+  <div class="canvas-wrap"><canvas id="c"></canvas></div>
+  <div class="sidebar">
+    <div class="panel">
+      <h3>Совет всех ИИ (1 клик)</h3>
+      <textarea id="taskIn" placeholder="Введите досье, задачу или запрос для параллельного разбора всеми моделями RTX 3060..."></textarea>
+      <button style="width:100%" id="runBtn" onclick="runCouncil()">ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ</button>
+      <div id="councilOut"></div>
+    </div>
+    <div class="panel" id="nodeCard" style="display:none">
+      <h3>Карточка объекта</h3>
+      <div id="nodeInfo" style="font-size:13px;line-height:1.5"></div>
+    </div>
+  </div>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let ns=[],es=[],pos={},drag=null,cam={x:0,y:0,z:1},pan=null;
+const colors={person:'#38bdf8',company:'#a85bfa',vehicle:'#10b981',doc:'#f59e0b'};
+function resize(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+window.onresize=resize;
+function stepPhysics(){
+  const W=c.clientWidth,H=c.clientHeight;
+  ns.forEach((n,i)=>{if(!pos[n.id]){const a=i*2.39996,r=80+Math.sqrt(i)*55;pos[n.id]={x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r,vx:0,vy:0};}});
+  for(let i=0;i<ns.length;i++){
+    for(let j=i+1;j<ns.length;j++){
+      let p1=pos[ns[i].id],p2=pos[ns[j].id],dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1;
+      if(d<150){let f=(150-d)*0.04;p1.vx-=(dx/d)*f;p1.vy-=(dy/d)*f;p2.vx+=(dx/d)*f;p2.vy+=(dy/d)*f;}
+    }
+  }
+  es.forEach(e=>{
+    let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
+    let dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1,f=(d-180)*0.015;
+    p1.vx+=(dx/d)*f;p1.vy+=(dy/d)*f;p2.vx-=(dx/d)*f;p2.vy-=(dy/d)*f;
+  });
+  ns.forEach(n=>{
+    let p=pos[n.id];if(drag===n.id)return;
+    p.vx+=(W/2-p.x)*0.002;p.vy+=(H/2-p.y)*0.002;
+    p.x+=p.vx;p.y+=p.vy;p.vx*=0.82;p.vy*=0.82;
+  });
+}
+function loop(){
+  stepPhysics();
+  ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
+  ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.z,cam.z);
+  es.forEach(e=>{
+    let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
+    ctx.strokeStyle='rgba(56,189,248,0.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    let mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+    ctx.fillStyle='#94a3b8';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.fillText(e.label,mx,my-4);
+  });
+  ns.forEach(n=>{
+    let p=pos[n.id],col=colors[n.entity_type]||'#38bdf8';
+    ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fillStyle=col;
+    ctx.beginPath();ctx.arc(p.x,p.y,13,0,6.28);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#f8fafc';ctx.font='600 12px Segoe UI';ctx.textAlign='center';
+    ctx.fillText(n.name.slice(0,32),p.x,p.y+26);
+  });
+  ctx.restore();requestAnimationFrame(loop);
+}
+function toWorld(ev){const r=c.getBoundingClientRect();return {x:(ev.clientX-r.left-cam.x)/cam.z,y:(ev.clientY-r.top-cam.y)/cam.z};}
+c.onpointerdown=ev=>{
+  const w=toWorld(ev),hit=ns.find(n=>Math.hypot(pos[n.id].x-w.x,pos[n.id].y-w.y)<18);
+  if(hit){
+    drag=hit.id;document.getElementById('nodeCard').style.display='block';
+    document.getElementById('nodeInfo').innerHTML=`<b>${hit.name}</b><br>Тип: ${hit.entity_type} | Источник: ${hit.source}<br><br><button onclick="window.open('/report?id=${hit.id}','_blank')">Открыть досье-отчёт</button>`;
+  }else{pan={x:ev.clientX-cam.x,y:ev.clientY-cam.y};}
+};
+c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.y;}else if(pan){cam.x=ev.clientX-pan.x;cam.y=ev.clientY-pan.y;}};
+c.onpointerup=()=>{drag=null;pan=null;};
+c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
+function resetLayout(){pos={};cam={x:0,y:0,z:1};}
+async function load(){const r=await fetch('/api/graph?q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}
+async function runCouncil(){
+  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
+  const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());
+  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';
+  const out=document.getElementById('councilOut');out.innerHTML='';
+  Object.entries(r.reports||{}).forEach(([m,txt])=>{out.innerHTML+=`<div class="rep-item"><b>${m}</b>${txt}</div>`;});
+  load();
+}
+resize();load();loop();
+</script>
+</body>
+</html>

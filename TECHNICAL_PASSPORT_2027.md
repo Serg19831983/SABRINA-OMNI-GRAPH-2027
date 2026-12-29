@@ -13,7 +13,7 @@
 - **CPU:** AMD Ryzen 7 3700X (8-Core)
 - **RAM:** 48 GB DDR4
 - **GPU:** NVIDIA GeForce RTX 3060 (12GB VRAM)
-- **Primary Python:** `C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe`
+- **Primary Python:** `python`
 - **Voice Python:** `C:\AI_Project\comfyui-production\venv_voice\Scripts\python.exe`
 
 ### 📱 Edge Node (Smartphone)

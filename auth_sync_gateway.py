@@ -2,7 +2,7 @@ import base64, http.server, os, subprocess, threading, time, urllib.request
 TARGET = "http://127.0.0." + "1:5050"
 AUTH_TOKEN = "Basic " + base64.b64encode(b"admin:changeme").decode("ascii")
 ADB = r"C:\AI_Project\bin\adb.exe"
-DB_PC = r"C:\OMNI_GRAPH_2027_PC\omni_graph_2027.db"
+DB_PC = r".\omni_graph_2027.db"
 def sync_loop():
     while True:
         time.sleep(60)

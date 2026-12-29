@@ -1,7 +1,7 @@
 # SABRINA OMNI-GRAPH 2027 - GRAND MASTER CODEX (ПК + ANDROID + GITHUB)
 ## 1. Узлы и шина портов (DESKTOP-RIBA570 <-> Samsung S24 FE)
-- **5050**: C:\OMNI_GRAPH_2027_PC\omni_graph.py (Ядро графа SQLite WAL + FTS5 + Vector Search)
-- **5060**: C:\OMNI_GRAPH_2027_PC\auth_sync_gateway.py (Внешний HTTPS-шлюз с Basic Auth и автосинхронизацией БД каждые 60с)
+- **5050**: .\omni_graph.py (Ядро графа SQLite WAL + FTS5 + Vector Search)
+- **5060**: .\auth_sync_gateway.py (Внешний HTTPS-шлюз с Basic Auth и автосинхронизацией БД каждые 60с)
 - **5055**: C:\OMNI_PC_BRIDGE\unified_sync_hub.py (Единый синхронный мост-чат ПК <-> Телефон)
 - **11434**: Ollama RTX 3060 12GB (sabrina-2027, sabrina-director-turbo, qwen2.5:14b, gemma4-gpu, qwen2.5vl:7b, 
 omic-embed-text)
