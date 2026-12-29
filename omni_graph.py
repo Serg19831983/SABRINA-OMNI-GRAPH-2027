@@ -1,3 +1,13 @@
+import logging as _log, time as _tm
+_log.basicConfig(level=_log.INFO, format='{"ts":"%(asctime)s","lvl":"%(levelname)s","msg":%(message)s}')
+_RATE_BUCKET = dict()
+def _check_rate(ip):
+    now = int(_tm.time())
+    cnt = _RATE_BUCKET.get((ip, now), 0)
+    if cnt > 60: return False
+    _RATE_BUCKET[(ip, now)] = cnt + 1
+    return True
+STRUCTURED_JSON_LOG = True
 from license_manager import verify_key
 import html as _html
 #!/usr/bin/env python3
