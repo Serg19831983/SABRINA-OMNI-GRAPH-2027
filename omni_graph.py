@@ -141,6 +141,24 @@ class Handler(BaseHTTPRequestHandler):
                 tpl = tpl.replace("</head>", snap + "</head>").replace("(window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : (window.__STATIC_DATA__ ? Promise.resolve(window.__STATIC_DATA__) : fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json())))", "Promise.resolve(window.__STATIC_DATA__)")
                 b = tpl.encode("utf-8")
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Disposition", "attachment; filename=omni_graph_portable.html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+            elif p.path == "/api/clusters":
+                with get_conn() as db:
+                    ns = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM entities").fetchall()}
+                    adj = {i: set() for i in ns}
+                    for r in db.execute("SELECT source_id, target_id FROM relations").fetchall():
+                        if r["source_id"] in adj and r["target_id"] in adj:
+                            adj[r["source_id"]].add(r["target_id"]); adj[r["target_id"]].add(r["source_id"])
+                vis, comms = set(), list()
+                for i in ns:
+                    if i not in vis and adj[i]:
+                        comp, st = list(), [i]
+                        while st:
+                            cur = st.pop()
+                            if cur not in vis: vis.add(cur); comp.append(cur); st.extend(adj[cur] - vis)
+                        hub = max(comp, key=lambda x: len(adj[x]))
+                        comms.append({"hub": ns[hub], "size": len(comp), "members": [ns[x] for x in comp[:5]]})
+                comms.sort(key=lambda x: x["size"], reverse=True)
+                self._send(json.dumps({"clusters": comms[:8]}, ensure_ascii=False))
             elif p.path == "/api/sysmap":
                 with get_conn() as db:
                     n_cnt = db.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
