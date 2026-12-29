@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
 body{background:#060913;color:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-header{background:rgba(15,23,42,.95);border-bottom:1px solid #1e293b;padding:10px 18px;display:flex;align-items:center;gap:12px}
+header{background:rgba(15,23,42,.95);border-bottom:1px solid #1e293b;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .brand{font-weight:800;font-size:15px;letter-spacing:1px;color:#38bdf8;margin-right:auto}
 .badge{background:#064e3b;color:#34d399;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #059669}
 input{background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px 12px;border-radius:6px;font-size:13px;outline:none}
@@ -103,7 +103,7 @@ c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.
 c.onpointerup=()=>{drag=null;pan=null;};
 c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
 function resetLayout(){pos={};hlIds=new Set();cam={x:0,y:0,z:1};}
-async function load(){const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}
+async function load(){try{const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}catch(e){console.error(e);}}
 async function runCouncil(){
   const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
   const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());
