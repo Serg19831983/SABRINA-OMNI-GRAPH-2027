@@ -176,6 +176,14 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/debtor":
+            q = str(b.get("query", "")).strip()
+            u = "https://minjust.gov." + "ua/#/search-debtors"
+            if len(q) > 2:
+                with _db_lock, get_conn() as db:
+                    db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,code,source) VALUES(?,?,'doc',?,'erb_minjust')", (f"debtor:{q}", f"Реєстр боржників: {q}", q))
+                    db.commit()
+            self._send(json.dumps({"url": u, "query": q}, ensure_ascii=False))
         elif self.path == "/api/court":
             q = str(b.get("query", "")).strip()
             u = "https://court.gov." + "ua/affairs/?q=" + urllib.parse.quote(q)
