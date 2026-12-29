@@ -52,7 +52,7 @@ loadRisks();loadClusters();loadAudit();})">Убрать дубли</button><butt
       <h3>Совет всех ИИ (1 клик)</h3>
       <textarea id="taskIn" placeholder="Введите досье, задачу или запрос для параллельного разбора всеми моделями RTX 3060..."></textarea>
       <button style="width:100%" id="runBtn" onclick="runCouncil()">ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ</button>
-      <div id="councilOut"></div>
+      <button onclick="dlCouncilMd()" style="margin-top:6px;width:100%;padding:6px;background:#0ea5e9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">💾 Скачать ответ Совета ИИ (.md)</button><div id="councilOut" style="max-height:360px;overflow-y:auto;background:#0f172a;border:1px solid #38bdf8;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;color:#f8fafc;"></div>
     </div>
     <div class="panel" id="auditPanel"><h3>Аудит противоречий (Self-Correction)</h3><div id="auditList" style="font-size:12px;line-height:1.5;color:#fbbf24"></div></div><div class="panel" id="clustersPanel"><h3>Кластеры сообществ (GraphRAG)</h3><div id="clustersList" style="font-size:12px;line-height:1.5"></div></div><div class="panel"><h3>Скоринг ризиків (Авто-аудит)</h3><div id="riskList" style="font-size:12px;color:#fbbf24;line-height:1.5"></div></div><div class="panel" id="hubsPanel"><h3>Топ пересечений (Центры связей)</h3><div id="hubsList" style="font-size:12px;line-height:1.6"></div></div><div class="panel" id="nodeCard" style="display:none">
       <h3>Карточка объекта</h3>
@@ -140,5 +140,5 @@ async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json(
 async function makeCivicDoc(){const t=prompt('Об\'єкт/фігурант для перевірки (або пусто):',q.value||'');if(t===null)return;const tp=prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):','Запит на публічну інформацію')||'Запит на публічну інформацію';const r=await fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({target:t,type:tp})}).then(x=>x.json());const w=window.open('','_blank');w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">'+r.doc+'</pre>');}
 resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();loop();
 </script>
-</body>
+<script>function dlCouncilMd(){const t=document.getElementById('councilOut').innerText;if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='COUNCIL_REPORT_2027.md';a.click();}</script></body>
 </html>
