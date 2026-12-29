@@ -58,7 +58,7 @@ def _extract_pdf_text(raw_bytes):
 
 def _rrf_search(q, all_rows):
     ql = urllib.parse.unquote(q).lower()
-    txt_rank = {r["id"]: i + 1 for i, r in enumerate([r for r in all_rows if ql in r["name"].lower() or ql in str(r.get("code") or "").lower()])}
+    txt_rank = {r["id"]: i + 1 for i, r in enumerate([r for r in all_rows if ql in r["name"].casefold() or ql in str(r.get("code") or "").lower()])}
     vec_rows = _vec_search(q, 30)
     vec_rank = {r["id"]: i + 1 for i, r in enumerate(vec_rows)}
     scores = dict()
@@ -188,20 +188,27 @@ class Handler(BaseHTTPRequestHandler):
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
-                q = qs.get("q", [""])[0].strip().lower()
+                q = urllib.parse.unquote(qs.get("q", [""])[0]).strip().casefold()
                 mode = qs.get("mode", ["txt"])[0]
+                tmode = qs.get("tmode", ["all"])[0]
                 with get_conn() as db:
                     all_rows = [dict(r) for r in db.execute("SELECT * FROM entities ORDER BY id DESC LIMIT 200").fetchall()]
                     if q and mode == "rrf":
                         ns = _rrf_search(q, all_rows)
                     elif q and mode == "vec":
-                        ns = _vec_search(q) or [r for r in all_rows if any(w in r["name"].lower() for w in q.split())]
+                        ns = _vec_search(q) or [r for r in all_rows if any(w in r["name"].casefold() for w in q.split())]
                     elif q:
-                        ns = [r for r in all_rows if q in r["name"].lower()]
+                        ns = [r for r in all_rows if q in r["name"].casefold()]
                     else:
                         ns = all_rows
                     ids = {n["id"] for n in ns}
-                    es = [dict(r) for r in db.execute("SELECT * FROM relations").fetchall() if r["source_id"] in ids and r["target_id"] in ids]
+                    raw_e = [dict(r) for r in db.execute("SELECT * FROM relations").fetchall() if r["source_id"] in ids and r["target_id"] in ids]
+                    if tmode == "hist":
+                        es = [r for r in raw_e if r.get("is_historical") == 1 or "екс-" in r["label"].casefold() or "до " in r["label"].casefold()]
+                    elif tmode == "curr":
+                        es = [r for r in raw_e if not (r.get("is_historical") == 1 or "екс-" in r["label"].casefold() or "до " in r["label"].casefold())]
+                    else:
+                        es = raw_e
                 self._send(json.dumps({"nodes": ns, "edges": es}, ensure_ascii=False))
             elif p.path == "/report":
                 eid = int(qs.get("id", ["1"])[0])
@@ -244,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                 with get_conn() as db:
                     if tn == "search_graph":
                         q = str(args.get("query", "")).lower()
-                        res = {"nodes": [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall() if q in r["name"].lower()][:20]}
+                        res = {"nodes": [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall() if q in r["name"].casefold()][:20]}
                     elif tn == "get_hubs":
                         res = {"hubs": [dict(r) for r in db.execute("SELECT e.name, COUNT(r.id) as deg FROM entities e JOIN relations r ON e.id=r.source_id OR e.id=r.target_id GROUP BY e.id ORDER BY deg DESC LIMIT 10").fetchall()]}
                     elif tn == "council_analyze":
