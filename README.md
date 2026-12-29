@@ -16,3 +16,6 @@ cd SABRINA-OMNI-GRAPH-2027
 .\install.ps1
 ```
 Open `http://127.0.0.1:5050` in your browser.
+
+## Open Access (100% Free & Open Source)
+All features (GraphRAG, MoA, Vector Search, Reports) are unlocked with zero restrictions under the MIT License.
