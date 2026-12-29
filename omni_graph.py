@@ -1,3 +1,4 @@
+import base64 as _b64, zlib as _zl
 import csv as _csv, io as _io
 import os
 import re
@@ -45,6 +46,15 @@ def _vec_search(q, top_k=20):
                 d = dict(r); d["score"] = round(sim, 3); scored.append((sim, d))
     scored.sort(key=lambda x: x[0], reverse=True)
     return [x[1] for x in scored[:top_k]]
+
+def _extract_pdf_text(raw_bytes):
+    out = list()
+    for m in re.finditer(rb"stream[\r\n]+(.*?)[\r\n]+endstream", raw_bytes, re.S):
+        try: chunk = _zl.decompress(m.group(1))
+        except Exception: chunk = m.group(1)
+        for t in re.findall(rb"\(([^()]{2,200})\)\s*Tj", chunk):
+            out.append(t.decode("utf-8", errors="ignore"))
+    return " ".join(out)[:6000]
 
 def get_conn():
     c = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
@@ -178,6 +188,11 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/import_pdf":
+            raw = _b64.b64decode(str(b.get("b64", "")).split(",")[-1])
+            txt = _extract_pdf_text(raw)
+            res = council_exec(txt) if len(txt) > 10 else {"error": "No text layer in PDF"}
+            self._send(json.dumps(res, ensure_ascii=False))
         elif self.path == "/api/import_csv":
             raw = str(b.get("csv", "")).strip()
             lines = raw.splitlines()
