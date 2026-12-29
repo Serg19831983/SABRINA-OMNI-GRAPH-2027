@@ -83,7 +83,7 @@ def council_exec(task):
     active = ([m for m in MODELS if m in avail] or list(avail))[:1]
     def ask(m):
         prompt = f"Ты - элитный AI-аналитик корпорации. Разбери задачу, выдели ключевые сущности и связи. Верни JSON {{\"summary\":\"краткий вывод\",\"nodes\":[{{\"name\":\"\",\"type\":\"person|company|vehicle|doc\"}}],\"edges\":[{{\"src\":\"\",\"dst\":\"\",\"label\":\"\"}}]}}:\n{task[:4000]}"
-        req = urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps({"model": m, "prompt": prompt, "format": "json", "stream": False, "keep_alive": "5m", "options": {"temperature": 0.1, "num_predict": 450, "num_ctx": 4096}}, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+        req = urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps({"model": m, "prompt": prompt, "format": "json", "stream": False, "keep_alive": "0", "options": {"temperature": 0.1, "num_predict": 450, "num_ctx": 4096}}, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
         return m, json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8", errors="ignore")).get("response", "{}")
     reports = dict()
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
