@@ -118,6 +118,11 @@ function upPdf(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.o
 function upImg(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{alert('Скриншот отправлен в qwen2.5vl:7b...');fetch('/api/import_img',{method:'POST',body:JSON.stringify({b64:r.result})}).then(()=>{alert('Скриншот распознан!');load();loadHubs();loadClusters();loadAudit();});};r.readAsDataURL(f);}
 async function loadClusters(){const r=await fetch('/api/clusters').then(x=>x.json());document.getElementById('clustersList').innerHTML=(r.clusters||[]).map(c=>`<div style="margin-bottom:5px;border-left:2px solid #a85bfa;padding-left:6px"><b>${c.hub}</b> (${c.size} узл.)<br><span style="color:#94a3b8">${c.members.join(', ')}</span></div>`).join('');}
 async function loadAudit(){const r=await fetch('/api/audit').then(x=>x.json());const c=(r.conflicts||[]).map(x=>`<div>⚠ <b>${x.target}</b>: ${x.details}</div>`);const d=(r.dup_codes||[]).map(x=>`<div>🔁 Код <b>${x.code}</b>: ${x.names}</div>`);document.getElementById('auditList').innerHTML=(c.concat(d).join(''))||'<span style="color:#34d399">Противоречий не найдено</span>';}
+
+async function loadHubs(){try{const r=await fetch('/api/hubs').then(x=>x.json());const b=document.getElementById('hubsList');if(b)b.innerHTML=(r.hubs||[]).map(h=>`<div style="cursor:pointer;color:#38bdf8" onclick="q.value='${h.name.slice(0,15)}';load()">• <b>${h.name}</b> (${h.deg} зв.)</div>`).join('');}catch(e){}}
+async function loadClusters(){try{const r=await fetch('/api/clusters').then(x=>x.json());const b=document.getElementById('clustersList');if(b)b.innerHTML=(r.clusters||[]).map(c=>`<div style="margin-bottom:5px;border-left:2px solid #a85bfa;padding-left:6px"><b>${c.hub}</b> (${c.size} узл.)<br><span style="color:#94a3b8">${c.members.join(', ')}</span></div>`).join('');}catch(e){}}
+async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json());const b=document.getElementById('auditList');if(b){const c=(r.conflicts||[]).map(x=>`<div>⚠ <b>${x.target}</b>: ${x.details}</div>`);const d=(r.dup_codes||[]).map(x=>`<div>🔁 Код <b>${x.code}</b>: ${x.names}</div>`);b.innerHTML=(c.concat(d).join(''))||'<span style="color:#34d399">Противоречий не найдено</span>';}}catch(e){}}
+
 resize();load();loadHubs();loadClusters();loadAudit();loop();
 </script>
 </body>
