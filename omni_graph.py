@@ -1,3 +1,4 @@
+import os
 import re
 import shutil as _sh, time as _tm
 import collections as _col
@@ -176,6 +177,19 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/tg_send":
+            eid = int(b.get("id", 0))
+            tok, cid = os.environ.get("TG_BOT_TOKEN", ""), os.environ.get("TG_CHAT_ID", "")
+            with get_conn() as db:
+                ent = db.execute("SELECT name, entity_type, code FROM entities WHERE id=?", (eid,)).fetchone()
+                rels = db.execute("SELECT r.label, e1.name, e2.name FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE r.source_id=? OR r.target_id=?", (eid, eid)).fetchall()
+            msg = f"DOSSIER: {ent[0]} ({ent[1]} | {ent[2] or 'N/A'})\n" + "\n".join(f"- {r[1]} -> [{r[0]}] -> {r[2]}" for r in rels[:15])
+            sent = False
+            if tok and cid:
+                u = f"https://telegram.org{tok}/sendMessage"
+                urllib.request.urlopen(urllib.request.Request(u, data=json.dumps({"chat_id": cid, "text": msg}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"), timeout=8).read()
+                sent = True
+            self._send(json.dumps({"sent": sent, "preview": msg}, ensure_ascii=False))
         elif self.path == "/api/auto360":
             q = str(b.get("query", "")).strip()
             digits = "".join(c for c in q if c.isdigit())
