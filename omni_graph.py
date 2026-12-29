@@ -1,3 +1,4 @@
+import re
 import shutil as _sh, time as _tm
 import collections as _col
 import subprocess as _sp, sys as _sys
@@ -175,9 +176,21 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/edrpou":
+            code = "".join(c for c in str(b.get("code", "")) if c.isdigit())[:8]
+            u = "https://clarity-project." + f"info/edr/{code}"
+            req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+            raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", errors="ignore")
+            m = re.search(r"<title>(.*?)</title>", raw, re.S | re.I)
+            title = html.unescape(m.group(1)).split("|")[0].strip() if m else f"ЄДРПОУ {code}"
+            if len(code) == 8:
+                with _db_lock, get_conn() as db:
+                    db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,code,source) VALUES(?,?,'company',?,'clarity')", (f"company:{code}", title, code))
+                    db.commit()
+            self._send(json.dumps({"company": title, "code": code}, ensure_ascii=False))
         elif self.path == "/api/vin":
             vin = str(b.get("vin", "")).strip().upper()
-            url = f"https://dot.gov{vin}?format=json"
+            url = f"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/{vin}?format=json"
             res = json.loads(urllib.request.urlopen(url, timeout=10).read().decode("utf-8"))
             item = (res.get("Results") or [dict()])[0]
             label = f"{item.get('Make','')} {item.get('Model','')} ({item.get('ModelYear','')})".strip()
