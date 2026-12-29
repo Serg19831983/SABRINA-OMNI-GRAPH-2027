@@ -175,6 +175,17 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/vin":
+            vin = str(b.get("vin", "")).strip().upper()
+            url = f"https://dot.gov{vin}?format=json"
+            res = json.loads(urllib.request.urlopen(url, timeout=10).read().decode("utf-8"))
+            item = (res.get("Results") or [dict()])[0]
+            label = f"{item.get('Make','')} {item.get('Model','')} ({item.get('ModelYear','')})".strip()
+            if len(label) > 4:
+                with _db_lock, get_conn() as db:
+                    db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,code,source) VALUES(?,?,'vehicle',?,'nhtsa')", (f"vehicle:{vin}", label, vin))
+                    db.commit()
+            self._send(json.dumps({"vehicle": label}, ensure_ascii=False))
         elif self.path == "/api/edit":
             act = b.get("act", "")
             with _db_lock, get_conn() as db:
