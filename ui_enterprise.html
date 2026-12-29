@@ -29,7 +29,7 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
   <span class="brand">SABRINA OMNI-GRAPH 2027 // APEX COMMAND</span>
   <span class="badge">RTX 3060 CLUSTER ONLINE</span>
   <select id='searchMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='txt'>Точный поиск</option><option value='vec'>Смысловой (ИИ)</option></select><input id="q" placeholder="Фильтр объектов..." oninput="load()">
-  <button style='background:#059669' onclick="fetch('/api/inbox',{method:'POST'}).then(()=>load())">Обработать INBOX</button><button style='background:#0369a1' onclick="window.location='/export.csv'">Экспорт CSV (Excel)</button><button style='background:#4f46e5' onclick="const a=prompt('Объект 1:');const b=prompt('Объект 2:');if(a&&b)fetch('/api/path?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)).then(r=>r.json()).then(d=>alert(d.chain))">Найти цепочку (A → B)</button><button style='background:#0d9488' onclick="fetch('/api/backup',{method:'POST'}).then(r=>r.json()).then(d=>alert('Снимок БД сохранён: '+d.file))">Бэкап БД</button><button style='background:#b45309' onclick="fetch('/api/dedup',{method:'POST'}).then(r=>r.json()).then(d=>{alert('Удалено дублей: узлов='+d.removed_nodes+', связей='+d.removed_edges);load();loadHubs();})">Убрать дубли</button><button onclick="resetLayout()">Сброс орбит</button>
+  <button style='background:#059669' onclick="fetch('/api/inbox',{method:'POST'}).then(()=>load())">Обработать INBOX</button><button style='background:#0369a1' onclick="window.location='/export.csv'">Экспорт CSV (Excel)</button><button style='background:#4f46e5' onclick="const a=prompt('Объект 1:');const b=prompt('Объект 2:');if(a&&b)fetch('/api/path?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)).then(r=>r.json()).then(d=>alert(d.chain))">Найти цепочку (A → B)</button><button style='background:#0d9488' onclick="fetch('/api/backup',{method:'POST'}).then(r=>r.json()).then(d=>alert('Снимок БД сохранён: '+d.file))">Бэкап БД</button><button style='background:#b45309' onclick="fetch('/api/dedup',{method:'POST'}).then(r=>r.json()).then(d=>{alert('Удалено дублей: узлов='+d.removed_nodes+', связей='+d.removed_edges);load();loadHubs();})">Убрать дубли</button><button style='background:#16a34a' onclick="editGraph('add_node')">+ Узел</button><button style='background:#0284c7' onclick="editGraph('add_edge')">+ Связь</button><button onclick="resetLayout()">Сброс орбит</button>
 </header>
 <div class="layout">
   <div class="canvas-wrap"><canvas id="c"></canvas></div>
@@ -96,7 +96,7 @@ c.onpointerdown=ev=>{
   const w=toWorld(ev),hit=ns.find(n=>Math.hypot(pos[n.id].x-w.x,pos[n.id].y-w.y)<18);
   if(hit){
     drag=hit.id;document.getElementById('nodeCard').style.display='block';
-    document.getElementById('nodeInfo').innerHTML=`<b>${hit.name}</b><br>Тип: ${hit.entity_type} | Источник: ${hit.source}<br><br><button onclick="window.open('/report?id=${hit.id}','_blank')">Открыть досье-отчёт</button>`;
+    document.getElementById('nodeInfo').innerHTML=`<b>${hit.name}</b><br>Тип: ${hit.entity_type} | Источник: ${hit.source}<br><br><button onclick="window.open('/report?id=${hit.id}','_blank')">Открыть досье-отчёт</button> <button style='background:#dc2626' onclick="editGraph('del_node',${hit.id})">Удалить</button>`;
   }else{pan={x:ev.clientX-cam.x,y:ev.clientY-cam.y};}
 };
 c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.y;}else if(pan){cam.x=ev.clientX-pan.x;cam.y=ev.clientY-pan.y;}};
@@ -112,6 +112,7 @@ async function runCouncil(){
   Object.entries(r.reports||{}).forEach(([m,txt])=>{out.innerHTML+=`<div class="rep-item"><b>${m}</b>${txt}</div>`;});
   load();
 }
+async function editGraph(act,id=0){let p={act,id};if(act==='add_node'){p.name=prompt('Имя/Название:');if(!p.name)return;p.type=prompt('Тип (person/company/vehicle/doc):','company');}if(act==='add_edge'){p.src=prompt('ID источника:');p.dst=prompt('ID цели:');p.label=prompt('Связь:','Связан');if(!p.src||!p.dst)return;}await fetch('/api/edit',{method:'POST',body:JSON.stringify(p)});load();loadHubs();}
 resize();load();loadHubs();loop();
 </script>
 </body>

@@ -166,6 +166,19 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/edit":
+            act = b.get("act", "")
+            with _db_lock, get_conn() as db:
+                if act == "add_node" and b.get("name"):
+                    nm, et = b["name"].strip(), b.get("type", "company")
+                    db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,source) VALUES(?,?,?,'ui')", (f"{et}:{nm}:{int(time.time())}", nm, et))
+                elif act == "add_edge" and b.get("src") and b.get("dst"):
+                    db.execute("INSERT OR IGNORE INTO relations(source_id,target_id,label,source_ref) VALUES(?,?,?,'ui')", (int(b["src"]), int(b["dst"]), b.get("label", "Связь")))
+                elif act == "del_node" and b.get("id"):
+                    db.execute("DELETE FROM relations WHERE source_id=? OR target_id=?", (int(b["id"]), int(b["id"])))
+                    db.execute("DELETE FROM entities WHERE id=?", (int(b["id"]),))
+                db.commit()
+            self._send(json.dumps({"ok": True}))
         elif self.path == "/api/council":
             self._send(json.dumps(council_exec(b.get("task", "")), ensure_ascii=False))
         else:
