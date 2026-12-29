@@ -56,6 +56,20 @@ def _extract_pdf_text(raw_bytes):
             out.append(t.decode("utf-8", errors="ignore"))
     return " ".join(out)[:6000]
 
+def _rrf_search(q, all_rows):
+    ql = q.lower()
+    txt_rank = {r["id"]: i + 1 for i, r in enumerate([r for r in all_rows if ql in r["name"].lower() or ql in str(r.get("code") or "").lower()])}
+    vec_rows = _vec_search(q, 30)
+    vec_rank = {r["id"]: i + 1 for i, r in enumerate(vec_rows)}
+    scores = dict()
+    for r in all_rows:
+        rid = r["id"]
+        sc = (1.0 / (60 + txt_rank[rid]) if rid in txt_rank else 0.0) + (1.0 / (60 + vec_rank[rid]) if rid in vec_rank else 0.0)
+        if sc > 0:
+            d = dict(r); d["score"] = round(sc * 100, 2); scores[rid] = (sc, d)
+    out = sorted(scores.values(), key=lambda x: x[0], reverse=True)
+    return [x[1] for x in out[:30]]
+
 def get_conn():
     c = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
     c.row_factory = sqlite3.Row
@@ -173,7 +187,9 @@ class Handler(BaseHTTPRequestHandler):
                 mode = qs.get("mode", ["txt"])[0]
                 with get_conn() as db:
                     all_rows = [dict(r) for r in db.execute("SELECT * FROM entities ORDER BY id DESC LIMIT 200").fetchall()]
-                    if q and mode == "vec":
+                    if q and mode == "rrf":
+                        ns = _rrf_search(q, all_rows)
+                    elif q and mode == "vec":
                         ns = _vec_search(q) or [r for r in all_rows if any(w in r["name"].lower() for w in q.split())]
                     elif q:
                         ns = [r for r in all_rows if q in r["name"].lower()]
