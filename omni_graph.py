@@ -282,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/mcp":
             m, pr, rid = b.get("method", ""), b.get("params") or dict(), b.get("id", 1)
             if m == "tools/list":
-                res = {"tools": [{"name": "search_graph"}, {"name": "get_hubs"}, {"name": "council_analyze"}]}
+                res = {"tools": [{"name": "search_graph"}, {"name": "get_hubs"}, {"name": "council_analyze"}, {"name": "find_path"}, {"name": "generate_civic_doc"}]}
             elif m == "tools/call":
                 tn, args = pr.get("name", ""), pr.get("arguments") or dict()
                 with get_conn() as db:
