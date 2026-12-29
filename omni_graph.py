@@ -1,3 +1,4 @@
+import shutil as _sh, time as _tm
 import collections as _col
 import subprocess as _sp, sys as _sys
 #!/usr/bin/env python3
@@ -151,6 +152,20 @@ class Handler(BaseHTTPRequestHandler):
             _sp.run([_sys.executable, str(BASE_DIR / "batch_intel_engine.py")], timeout=120)
             _sp.run([_sys.executable, str(BASE_DIR / "vision_inbox_worker.py")], timeout=120)
             self._send(json.dumps({"ok": True}))
+        elif self.path == "/api/backup":
+            bk_dir = BASE_DIR / "BACKUPS"
+            bk_dir.mkdir(exist_ok=True)
+            dst = bk_dir / f"omni_backup_{int(_tm.time())}.db"
+            with _db_lock, get_conn() as db:
+                db.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            _sh.copy2(DB_PATH, dst)
+            self._send(json.dumps({"ok": True, "file": dst.name}))
+        elif self.path == "/api/dedup":
+            with _db_lock, get_conn() as db:
+                c1 = db.execute("DELETE FROM entities WHERE id NOT IN (SELECT MIN(id) FROM entities GROUP BY LOWER(TRIM(name)))").rowcount
+                c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
+                db.commit()
+            self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
         elif self.path == "/api/council":
             self._send(json.dumps(council_exec(b.get("task", "")), ensure_ascii=False))
         else:
