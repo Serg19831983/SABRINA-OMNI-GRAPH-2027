@@ -176,6 +176,30 @@ class Handler(BaseHTTPRequestHandler):
                 c2 = db.execute("DELETE FROM relations WHERE id NOT IN (SELECT MIN(id) FROM relations GROUP BY source_id, target_id, LOWER(TRIM(label)))").rowcount
                 db.commit()
             self._send(json.dumps({"removed_nodes": c1, "removed_edges": c2}))
+        elif self.path == "/api/auto360":
+            q = str(b.get("query", "")).strip()
+            digits = "".join(c for c in q if c.isdigit())
+            et = "company" if len(digits) == 8 else "person"
+            title = q
+            if len(digits) == 8:
+                try:
+                    raw = urllib.request.urlopen(urllib.request.Request("https://clarity-project." + f"info/edr/{digits}", headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read().decode("utf-8", errors="ignore")
+                    m = re.search(r"<title>(.*?)</title>", raw, re.S | re.I)
+                    if m: title = html.unescape(m.group(1)).split("|")[0].strip()
+                except Exception: pass
+            with _db_lock, get_conn() as db:
+                db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,code,source) VALUES(?,?,?,?,?)", (f"{et}:{q}", title, et, digits or None, "auto360"))
+                root_id = db.execute("SELECT id FROM entities WHERE ext_id=?", (f"{et}:{q}",)).fetchone()[0]
+                checks = [
+                    (f"court:{q}", f"Суд: {title[:25]}", "https://court.gov." + "ua/affairs/?q=" + urllib.parse.quote(q), "Перевірка в ЄДРСР"),
+                    (f"debt:{q}", f"Борги: {title[:25]}", "https://minjust.gov." + "ua/#/search-debtors", "Перевірка в ЄРБ")
+                ]
+                for ext, nm, url, lbl in checks:
+                    db.execute("INSERT OR IGNORE INTO entities(ext_id,name,entity_type,code,source) VALUES(?,?,'doc',?,'auto360')", (ext, nm, url))
+                    cid = db.execute("SELECT id FROM entities WHERE ext_id=?", (ext,)).fetchone()[0]
+                    db.execute("INSERT OR IGNORE INTO relations(source_id,target_id,label,source_ref) VALUES(?,?,?,'auto360')", (root_id, cid, lbl))
+                db.commit()
+            self._send(json.dumps({"ok": True, "title": title, "id": root_id}, ensure_ascii=False))
         elif self.path == "/api/debtor":
             q = str(b.get("query", "")).strip()
             u = "https://minjust.gov." + "ua/#/search-debtors"
