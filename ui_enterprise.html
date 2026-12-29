@@ -28,7 +28,7 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
 <header>
   <span class="brand">SABRINA OMNI-GRAPH 2027 // APEX COMMAND</span>
   <span class="badge">RTX 3060 CLUSTER ONLINE</span>
-  <input id="q" placeholder="Фильтр объектов..." oninput="load()">
+  <select id='searchMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='txt'>Точный поиск</option><option value='vec'>Смысловой (ИИ)</option></select><input id="q" placeholder="Фильтр объектов..." oninput="load()">
   <button onclick="resetLayout()">Сброс орбит</button>
 </header>
 <div class="layout">
@@ -58,12 +58,12 @@ function stepPhysics(){
   for(let i=0;i<ns.length;i++){
     for(let j=i+1;j<ns.length;j++){
       let p1=pos[ns[i].id],p2=pos[ns[j].id],dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1;
-      if(d<150){let f=(150-d)*0.04;p1.vx-=(dx/d)*f;p1.vy-=(dy/d)*f;p2.vx+=(dx/d)*f;p2.vy+=(dy/d)*f;}
+      if(d<220){let f=(220-d)*0.05;p1.vx-=(dx/d)*f;p1.vy-=(dy/d)*f;p2.vx+=(dx/d)*f;p2.vy+=(dy/d)*f;}
     }
   }
   es.forEach(e=>{
     let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
-    let dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1,f=(d-180)*0.015;
+    let dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1,f=(d-240)*0.015;
     p1.vx+=(dx/d)*f;p1.vy+=(dy/d)*f;p2.vx-=(dx/d)*f;p2.vy-=(dy/d)*f;
   });
   ns.forEach(n=>{
@@ -103,7 +103,7 @@ c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.
 c.onpointerup=()=>{drag=null;pan=null;};
 c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
 function resetLayout(){pos={};cam={x:0,y:0,z:1};}
-async function load(){const r=await fetch('/api/graph?q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}
+async function load(){const r=await fetch('/api/graph?mode='+searchMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}
 async function runCouncil(){
   const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
   const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());

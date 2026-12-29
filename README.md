@@ -4,7 +4,7 @@
 - **omni_graph.py + ui_enterprise.html** - локальный веб-сервер (http://127.0.0.1:5050) на Python + SQLite (WAL) с интерактивным графом (физика расталкивания узлов, зум, перетаскивание).
 - **/api/council** - параллельный разбор текста через локальные модели Ollama (11434) с автоматическим сохранением найденных людей, компаний и транспорта в SQLite.
 - **/report?id=...** - генерация HTML-таблицы связей выбранного объекта для печати или сохранения в PDF.
-- **uth_sync_gateway.py** - Basic-Auth прокси (:5060) и копирование файла .db на подключённый по USB Android-смартфон (/sdcard/OMNI_GRAPH_2027/).
+- **auth_sync_gateway.py** - Basic-Auth прокси (:5060) и копирование файла .db на подключённый по USB Android-смартфон (/sdcard/OMNI_GRAPH_2027/).
 ## Быстрый старт (Windows)
 ```powershell
 git clone https://github.com
