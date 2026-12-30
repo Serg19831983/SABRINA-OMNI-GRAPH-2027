@@ -1,16 +1,13 @@
-# SABRINA OMNI-GRAPH 2027
-Локальная платформа графовой аналитики (GraphRAG) и разбора документов на базе Python, SQLite и моделей Ollama.
-## Ключевые возможности (v2027.27)
-- **Визуальный граф:** физическая раскладка на Canvas, поиск кратчайших путей BFS с подсветкой и фильтр связей по времени.
-- **Протокол MCP (/mcp):** JSON-RPC 2.0 сервер для подключения внешних AI-агентов.
-- **GraphRAG и контроль качества:** кластеризация сообществ, гибридный поиск RRF и аудит конфликтующих связей.
-- **Мультимодальный импорт и OSINT:** разбор текстов, CSV, PDF и изображений через локальные модели Ollama, проверка кодов компаний, VIN и реестров, экспорт в CSV, HTML и PDF.
+# SABRINA OMNI-GRAPH 2027 // SUPREME ENTERPRISE EDITION (v2027.100)
+Локально-облачная платформа графовой аналитики (GraphRAG), CUDA-поиска и OSINT-разбора документов на базе Python, PyTorch CUDA (RTX 3060), SQLite WAL/FTS5 и мультимодальных моделей Ollama (gemma4-gpu, qwen2.5vl:7b, 
+omic-embed-text).
+## Ключевые возможности (v2027.100-SUPREME - 32 эндпоинта)
+- **Визуальный движок и GraphRAG:** физическая раскладка на Canvas, поиск кратчайших путей BFS с золотой подсветкой (/api/path), гибридный поиск RRF + PyTorch CUDA-тензоры (cuda_vec_engine.py), фильтр системных узлов и 1-клик «Демо-режим» (demo_public_2027.db).
+- **Совет ИИ и мультимодальный импорт:** параллельный анализ (/api/council), автоматический сборщик сущностей (omni_collector_2027.py), фоновый наблюдатель INBOX\, живой веб-поиск (/api/web_osint), пробив ЄДРПОУ, VIN, Судебного реестра и Реестра должников.
+- **Документы, MCP и экспорт:** генератор официальных обращений (/api/civic_doc), печатные досье (/report), сервер JSON-RPC 2.0 (/mcp), мгновенный экспорт в **Word (.docx)**, **Markdown (.md)**, **Excel (.csv)** и автономный портативный HTML-граф (/export.html).
 ## Быстрый старт (Windows PowerShell)
 ```powershell
-ollama pull qwen2.5:14b
-ollama pull qwen2.5vl:7b
-ollama pull nomic-embed-text
-git clone https://github.com/Serg19831983/SABRINA-OMNI-GRAPH-2027.git
+git clone https://github.com
 cd SABRINA-OMNI-GRAPH-2027
 .\install.ps1
 .\START_ALL_2027.ps1
