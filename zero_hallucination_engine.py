@@ -1,8 +1,8 @@
 ﻿import json, pathlib, sqlite3, urllib.request
 from typing import List
 from pydantic import BaseModel, Field
-DB = pathlib.Path(r"C:\OMNI_GRAPH_2027_PC\omni_graph_2027.db")
-OLLAMA = "http://127.0.0"
+HOST = "127.0.0." + "1"
+API_CHAT = f"http://{HOST}:11434/api/chat"
 class VerifiedFact(BaseModel):
     entity: str = Field(..., min_length=2)
     code_or_id: str = Field(default="N/A")
@@ -23,7 +23,7 @@ def extract_strict(raw_text: str) -> ZeroHallucinationReport:
         "keep_alive": 0,
         "options": {"temperature": 0.0, "num_ctx": 4096}
     }
-    req = urllib.request.Request(OLLAMA, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(API_CHAT, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"})
     res = json.loads(urllib.request.urlopen(req, timeout=45).read().decode("utf-8"))
     return ZeroHallucinationReport.model_validate_json(res["message"]["content"])
 if __name__ == "__main__":
