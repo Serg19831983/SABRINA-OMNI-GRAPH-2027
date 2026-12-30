@@ -73,7 +73,7 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
       <textarea id="taskIn" placeholder="Введите досье, задачу или запрос для параллельного разбора всеми моделями RTX 3060..."></textarea>
       <button style="width:100%" id="runBtn" onclick="runCouncil()">ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ</button>
       <button id="dlMdBtn" onclick="dlCouncilMd()" style="margin-top:6px;width:100%;padding:6px;background:#0ea5e9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">💾 Скачать ответ Совета ИИ (.md)</button>
-      <div id="councilOut" style="max-height:360px;overflow-y:auto;background:#0f172a;border:1px solid #38bdf8;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;color:#f8fafc;"></div>
+      <div <button onclick="location='/api/export_docx'" style="margin-top:6px;width:100%;padding:6px;background:#4f46e5;font-weight:bold;">📄 Скачать отчёт в Word (.docx)</button><div id="councilOut" style="max-height:360px;overflow-y:auto;background:#0f172a;border:1px solid #38bdf8;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;color:#f8fafc;"></div>
     </div>
     <div class="panel" id="auditPanel"><h3>Аудит противоречий (Self-Correction)</h3><div id="auditList" style="font-size:12px;line-height:1.5;color:#fbbf24"></div></div>
     <div class="panel" id="clustersPanel"><h3>Кластеры сообществ (GraphRAG)</h3><div id="clustersList" style="font-size:12px;line-height:1.5"></div></div>

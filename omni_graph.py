@@ -207,6 +207,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(json.dumps({"risks": flags}, ensure_ascii=False))
             elif p.path == "/favicon.ico":
                 self.send_response(204); self.end_headers()
+            elif p.path == "/api/export_docx":
+                from xml.sax.saxutils import escape
+                import zipfile, io
+                txt = (BASE_DIR / "LAST_VERDICT.md").read_text(encoding="utf-8", errors="ignore") if (BASE_DIR / "LAST_VERDICT.md").exists() else "Нет отчёта"
+                paras = "".join(f"<w:p><w:r><w:t>{escape(line)}</w:t></w:r></w:p>" for line in txt.splitlines())
+                doc_xml = f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://openxmlformats.org"><w:body>{paras}</w:body></w:document>'
+                ct = '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://openxmlformats.org"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+                rels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://openxmlformats.org"><Relationship Id="rId1" Type="http://openxmlformats.org" Target="word/document.xml"/></Relationships>'
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                    z.writestr("[Content_Types].xml", ct); z.writestr("_rels/.rels", rels); z.writestr("word/document.xml", doc_xml)
+                self._send(buf.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "SABRINA_DOSSIER_2027.docx")
             elif p.path == "/api/health":
                 self._send(json.dumps({"ok": True}))
             elif p.path == "/api/graph":
