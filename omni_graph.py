@@ -157,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(json.dumps({"chain": " ".join(chain) if chain else "Связь не найдена", "ids": ids_path}, ensure_ascii=False))
             elif p.path == "/export.html":
                 with get_conn() as db:
-                    ns = [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities").fetchall()]
+                    ns = [dict(r) for r in db.execute("SELECT id, name, entity_type, code FROM entities WHERE entity_type != 'system' AND name NOT LIKE '%.py' AND name NOT LIKE '%.txt' AND name != 'EMPIRE STUDIO'").fetchall()]
                     es = [dict(r) for r in db.execute("SELECT source_id, target_id, label FROM relations").fetchall()]
                 tpl = (BASE_DIR / "ui_enterprise.html").read_text(encoding="utf-8")
                 snap = f"<script>window.__STATIC_DATA__={json.dumps({'nodes': ns, 'edges': es}, ensure_ascii=False)};</script>"
