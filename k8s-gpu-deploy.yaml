@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sabrina-omni-graph-gpu
+  labels:
+    app: sabrina-omni-graph
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sabrina-omni-graph
+  template:
+    metadata:
+      labels:
+        app: sabrina-omni-graph
+    spec:
+      containers:
+      - name: sabrina-cuda-core
+        image: ghcr.io/serg19831983/sabrina-omni-graph-2027:latest
+        ports:
+        - containerPort: 5050
+        env:
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+        - name: OLLAMA_FLASH_ATTENTION
+          value: "1"
+        resources:
+          limits:
+            https://nvidia.com: 1
+            memory: "24Gi"
+          requests:
+            https://nvidia.com: 1
+            memory: "16Gi"
+        volumeMounts:
+        - name: sabrina-vault-storage
+          mountPath: /app/data
+      volumes:
+      - name: sabrina-vault-storage
+        persistentVolumeClaim:
+          claimName: sabrina-vault-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sabrina-omni-graph-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: sabrina-omni-graph
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 5050
