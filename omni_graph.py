@@ -235,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                 eid = int(qs.get("id", ["1"])[0])
                 with get_conn() as db:
                     ent = db.execute("SELECT * FROM entities WHERE id=?", (eid,)).fetchone()
-                    rels = db.execute("SELECT r.label, e1.name AS s, e2.name AS d FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE r.source_id=? OR r.target_id=?", (eid, eid)).fetchall()
+                    rels = db.execute("SELECT r.label, e1.name AS s, e2.name AS d FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE (r.source_id = ? OR r.target_id = ?) AND e1.entity_type != 'system' AND e2.entity_type != 'system' AND e1.name NOT LIKE '%.py' AND e2.name NOT LIKE '%.py'", (eid, eid)).fetchall()
                 rows = "".join(f"<tr><td>{html.escape(r['s'])}</td><td><b>{html.escape(r['label'])}</b></td><td>{html.escape(r['d'])}</td></tr>" for r in rels)
                 self._send(f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{{font-family:Segoe UI,sans-serif;padding:40px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #cbd5e1;padding:10px}}</style></head><body><h1>ДОСЬЕ: {html.escape(ent['name']) if ent else 'N/A'}</h1><table><tr><th>Объект 1</th><th>Связь</th><th>Объект 2</th></tr>{rows}</table></body></html>", "text/html; charset=utf-8")
             else:
@@ -329,7 +329,7 @@ class Handler(BaseHTTPRequestHandler):
             tok, cid = os.environ.get("TG_BOT_TOKEN", ""), os.environ.get("TG_CHAT_ID", "")
             with get_conn() as db:
                 ent = db.execute("SELECT name, entity_type, code FROM entities WHERE id=?", (eid,)).fetchone()
-                rels = db.execute("SELECT r.label, e1.name, e2.name FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE r.source_id=? OR r.target_id=?", (eid, eid)).fetchall()
+                rels = db.execute("SELECT r.label, e1.name, e2.name FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE (r.source_id = ? OR r.target_id = ?) AND e1.entity_type != 'system' AND e2.entity_type != 'system' AND e1.name NOT LIKE '%.py' AND e2.name NOT LIKE '%.py'", (eid, eid)).fetchall()
             msg = f"DOSSIER: {ent[0]} ({ent[1]} | {ent[2] or 'N/A'})\n" + "\n".join(f"- {r[1]} -> [{r[0]}] -> {r[2]}" for r in rels[:15])
             sent = False
             if tok and cid:
