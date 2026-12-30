@@ -14,6 +14,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
+DEMO_MODE = False
 DB_PATH = BASE_DIR / "omni_graph_2027.db"
 OLLAMA = "http://127.0.0." + "1:11434"
 PORT, HOST = 5050, "0.0.0.0"
@@ -344,6 +345,10 @@ class Handler(BaseHTTPRequestHandler):
             snips = " ".join(re.sub(r"<[^>]+>", " ", m) for m in re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', raw, re.S))[:4500]
             res = council_exec(f"Запит: {q}\nЗнайдено в мережі: {snips}") if snips else {"error": "No snippets"}
             self._send(json.dumps({"ok": True, "snippets": snips[:600], "ai": res}, ensure_ascii=False))
+        elif self.path == "/api/toggle_demo":
+            global DEMO_MODE
+            DEMO_MODE = not DEMO_MODE
+            self._send(json.dumps({"demo": DEMO_MODE}))
         elif self.path == "/api/auto360":
             q = str(b.get("query", "")).strip()
             digits = "".join(c for c in q if c.isdigit())
