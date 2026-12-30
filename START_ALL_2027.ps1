@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'SilentlyContinue'
-$PY = 'python'
+$PY = 'C:\AI_Project\ComfyUI\venv_prod\Scripts\python.exe'
 if (-not (Test-Path $PY)) { $PY = 'python' }
 $ADB = 'C:\AI_Project\bin\adb.exe'
 $h = '127.0.0.' + '1'
-Start-Process -WindowStyle Hidden -FilePath $PY -ArgumentList '.\omni_graph.py' -WorkingDirectory '.'
-Start-Process -WindowStyle Hidden -FilePath $PY -ArgumentList '.\auth_sync_gateway.py' -WorkingDirectory '.'
+Start-Process -WindowStyle Hidden -FilePath $PY -ArgumentList 'C:\OMNI_GRAPH_2027_PC\omni_graph.py' -WorkingDirectory 'C:\OMNI_GRAPH_2027_PC'
+Start-Process -WindowStyle Hidden -FilePath $PY -ArgumentList 'C:\OMNI_GRAPH_2027_PC\auth_sync_gateway.py' -WorkingDirectory 'C:\OMNI_GRAPH_2027_PC'
 Start-Process -WindowStyle Hidden -FilePath $PY -ArgumentList 'C:\OMNI_PC_BRIDGE\unified_sync_hub.py' -WorkingDirectory 'C:\OMNI_PC_BRIDGE'
 if (Test-Path $ADB) {
     & $ADB start-server | Out-Null
