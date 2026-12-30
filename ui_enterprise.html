@@ -140,7 +140,25 @@ async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json(
 async function makeCivicDoc(){const t=prompt('Об\'єкт/фігурант для перевірки (або пусто):',q.value||'');if(t===null)return;const tp=prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):','Запит на публічну інформацію')||'Запит на публічну інформацію';const r=await fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({target:t,type:tp})}).then(x=>x.json());const w=window.open('','_blank');w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">'+r.doc+'</pre>');}
 resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();loop();
 </script>
-<script>function dlCouncilMd(){const t=document.getElementById('councilOut').innerText;if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='COUNCIL_REPORT_2027.md';a.click();}</script>
+<script>function dlCouncilMd(){
+  const modalTxt = document.getElementById('aiModalBody')?.innerText?.trim() || '';
+  const boxTxt = document.getElementById('councilOut')?.innerText?.trim() || '';
+  const allPres = Array.from(document.querySelectorAll('pre, .council-res, [id*="council"]'))
+    .map(el => el.innerText.trim())
+    .filter(t => t.length > 80 && !t.includes('ЗАПУСТИТЬ СОВЕТ'))
+    .sort((a,b) => b.length - a.length);
+  const finalTxt = modalTxt.length > 80 ? modalTxt : (allPres[0] || boxTxt);
+  if (!finalTxt || finalTxt.length < 60) {
+    alert('Отчёт ещё не сформирован! Дождитесь появления текста вердикта.');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([finalTxt], {type:'text/markdown;charset=utf-8'}));
+  a.download = 'SABRINA_COUNCIL_VERDICT_2027.md';
+  a.click();
+  const btn = document.querySelector('button[onclick="dlCouncilMd()"]');
+  if (btn) { btn.style.background = '#10b981'; btn.innerText = '✅ Отчёт скачан (.md)'; }
+}));a.download='COUNCIL_REPORT_2027.md';a.click();}</script>
 <div id="aiModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);z-index:9999;align-items:center;justify-content:center;">
   <div style="width:76%;max-width:960px;max-height:84vh;background:#0f172a;border:2px solid #38bdf8;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(56,189,248,0.3);">
     <div style="padding:12px 18px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;">
