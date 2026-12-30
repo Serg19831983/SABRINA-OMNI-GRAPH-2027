@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -422,6 +422,23 @@ async function makeCivicDoc(){
 resize();
 refreshAll();
 loop();
+</script>
+<script>
+// === GOLDEN RATIO (PHI = 1.61803398875) & ANTI-LAG TIMINGS ===
+window.SABRINA_PHI = 1.61803398875;
+window.SABRINA_GOLDEN_ANGLE = 2.399963229728653; // 137.507764 deg
+window.SABRINA_TIMINGS = { pollMs: 15000, apiTimeoutMs: 4500, settleTicks: 180, damping: 0.86 };
+(function(){
+  let ticks = 0;
+  const origRAF = window.requestAnimationFrame;
+  window.requestAnimationFrame = function(cb){
+    ticks++;
+    if (ticks > 320 && ticks % 3 !== 0) return 0; // Anti-lag 20fps idle throttle
+    return origRAF.call(window, cb);
+  };
+  window.addEventListener("pointerdown", () => { ticks = 0; }, { passive: true });
+  window.addEventListener("wheel", () => { ticks = 0; }, { passive: true });
+})();
 </script>
 </body>
 </html>
