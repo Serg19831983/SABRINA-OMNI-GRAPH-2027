@@ -138,6 +138,15 @@ async function loadClusters(){try{const r=await fetch('/api/clusters').then(x=>x
 async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json());const b=document.getElementById('auditList');if(b){const c=(r.conflicts||[]).map(x=>`<div>⚠ <b>${x.target}</b>: ${x.details}</div>`);const d=(r.dup_codes||[]).map(x=>`<div>🔁 Код <b>${x.code}</b>: ${x.names}</div>`);b.innerHTML=(c.concat(d).join(''))||'<span style="color:#34d399">Противоречий не найдено</span>';}}catch(e){}}
 
 async function makeCivicDoc(){const t=prompt('Об\'єкт/фігурант для перевірки (або пусто):',q.value||'');if(t===null)return;const tp=prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):','Запит на публічну інформацію')||'Запит на публічну інформацію';const r=await fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({target:t,type:tp})}).then(x=>x.json());const w=window.open('','_blank');w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">'+r.doc+'</pre>');}
+function dlCouncil(){
+  const box = document.getElementById('councilOut') || document.querySelector('#councilBox pre, #councilRes, .council-out');
+  const txt = box ? box.innerText : '';
+  if(!txt || txt.length < 10){ alert('Сначала нажмите ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ!'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/markdown;charset=utf-8'}));
+  a.download = 'COUNCIL_REPORT_2027.md';
+  document.body.appendChild(a); a.click(); a.remove();
+}
 resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();loop();
 </script>
 <script></script>
