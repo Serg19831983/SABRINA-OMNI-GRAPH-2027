@@ -24,7 +24,7 @@ def _get_vec(t):
     for ep, key_in, key_out in (("/api/embed", "input", "embeddings"), ("/api/embeddings", "prompt", "embedding")):
         try:
             req = urllib.request.Request(OLLAMA + ep, data=json.dumps({"model": "nomic-embed-text:latest", key_in: t[:1500]}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-            res = json.loads(urllib.request.urlopen(req, timeout=8).read())
+            res = json.loads(urllib.request.urlopen(req, timeout=180).read())
             val = res.get(key_out)
             if isinstance(val, list) and val:
                 return val[0] if isinstance(val[0], list) else val
@@ -80,7 +80,7 @@ def _clean_entity(s):
     return re.sub(r'\s+', ' ', s).strip()
 
 def get_conn():
-    c = sqlite3.connect(str(DB_PATH), timeout=30.0, check_same_thread=False)
+    c = sqlite3.connect(str(DB_PATH), timeout=180.0, check_same_thread=False)
     c.row_factory = sqlite3.Row
     c.executescript("PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;")
     return c
@@ -90,7 +90,7 @@ def council_exec(task):
     active = ([m for m in MODELS if m in avail] or list(avail))[:1]
     def ask(m):
         prompt = f"Ты - элитный AI-аналитик корпорации. Разбери задачу, выдели ключевые сущности и связи. Верни JSON {{\"summary\":\"краткий вывод\",\"nodes\":[{{\"name\":\"\",\"type\":\"person|company|vehicle|doc\"}}],\"edges\":[{{\"src\":\"\",\"dst\":\"\",\"label\":\"\"}}]}}:\n{task[:4000]}"
-        req = urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps({"model": m, "prompt": prompt, "format": "json", "stream": False, "keep_alive": "0", "options": {"temperature": 0.1, "num_predict": 450, "num_ctx": 4096}}, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+        req = urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps({"model": m, "prompt": prompt, "format": "json", "stream": False, "keep_alive": "0", "options": {"temperature": 0.1, "num_predict": 450, "num_ctx": 8192}}, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
         return m, json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8", errors="ignore")).get("response", "{}")
     reports = dict()
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
@@ -334,13 +334,13 @@ class Handler(BaseHTTPRequestHandler):
             sent = False
             if tok and cid:
                 u = f"https://telegram.org{tok}/sendMessage"
-                urllib.request.urlopen(urllib.request.Request(u, data=json.dumps({"chat_id": cid, "text": msg}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"), timeout=8).read()
+                urllib.request.urlopen(urllib.request.Request(u, data=json.dumps({"chat_id": cid, "text": msg}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"), timeout=180).read()
                 sent = True
             self._send(json.dumps({"sent": sent, "preview": msg}, ensure_ascii=False))
         elif self.path == "/api/web_osint":
             q = str(b.get("query", "")).strip()
             u = "https://duckduckgo.com" + urllib.parse.quote(q)
-            raw = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("utf-8", errors="ignore")
+            raw = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read().decode("utf-8", errors="ignore")
             snips = " ".join(re.sub(r"<[^>]+>", " ", m) for m in re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', raw, re.S))[:4500]
             res = council_exec(f"Запит: {q}\nЗнайдено в мережі: {snips}") if snips else {"error": "No snippets"}
             self._send(json.dumps({"ok": True, "snippets": snips[:600], "ai": res}, ensure_ascii=False))
@@ -351,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
             title = q
             if len(digits) == 8:
                 try:
-                    raw = urllib.request.urlopen(urllib.request.Request("https://clarity-project." + f"info/edr/{digits}", headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read().decode("utf-8", errors="ignore")
+                    raw = urllib.request.urlopen(urllib.request.Request("https://clarity-project." + f"info/edr/{digits}", headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read().decode("utf-8", errors="ignore")
                     m = re.search(r"<title>(.*?)</title>", raw, re.S | re.I)
                     if m: title = html.unescape(m.group(1)).split("|")[0].strip()
                 except Exception: pass
@@ -388,7 +388,7 @@ class Handler(BaseHTTPRequestHandler):
             code = "".join(c for c in str(b.get("code", "")) if c.isdigit())[:8]
             u = "https://clarity-project." + f"info/edr/{code}"
             req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
-            raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", errors="ignore")
+            raw = urllib.request.urlopen(req, timeout=180).read().decode("utf-8", errors="ignore")
             m = re.search(r"<title>(.*?)</title>", raw, re.S | re.I)
             title = html.unescape(m.group(1)).split("|")[0].strip() if m else f"ЄДРПОУ {code}"
             if len(code) == 8:
@@ -399,7 +399,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/vin":
             vin = str(b.get("vin", "")).strip().upper()
             url = f"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/{vin}?format=json"
-            res = json.loads(urllib.request.urlopen(url, timeout=10).read().decode("utf-8"))
+            res = json.loads(urllib.request.urlopen(url, timeout=180).read().decode("utf-8"))
             item = (res.get("Results") or [dict()])[0]
             label = f"{item.get('Make','')} {item.get('Model','')} ({item.get('ModelYear','')})".strip()
             if len(label) > 4:
