@@ -29,21 +29,7 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
   <span class="brand">SABRINA OMNI-GRAPH 2027 // APEX COMMAND</span>
   <span class="badge">RTX 3060 CLUSTER ONLINE</span>
   <select id='searchMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='txt'>Точный поиск</option><option value='vec'>Смысловой (ИИ)</option><option value='rrf'>Гибрид RRF (Точный+ИИ)</option></select><select id='timeMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='all'>Время: Все связи</option><option value='curr'>Текущие (2024-2027)</option><option value='hist'>Исторические (Экс)</option></select><input id="q" placeholder="Фильтр объектов..." oninput="load()">
-  <button style='background:#059669' onclick="fetch('/api/inbox',{method:'POST'}).then(()=>load())">Обработать INBOX</button><button style='background:#0369a1' onclick="window.location='/export.csv'">Экспорт CSV (Excel)</button><button style='background:#4f46e5' onclick="const a=prompt('Объект 1:');const b=prompt('Объект 2:');if(a&&b)fetch('/api/path?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)).then(r=>r.json()).then(d=>alert(d.chain))">Найти цепочку (A → B)</button><button style='background:#0d9488' onclick="fetch('/api/backup',{method:'POST'}).then(r=>r.json()).then(d=>alert('Снимок БД сохранён: '+d.file))">Бэкап БД</button><button style='background:#b45309' onclick="fetch('/api/dedup',{method:'POST'}).then(r=>r.json()).then(d=>{alert('Удалено дублей: узлов='+d.removed_nodes+', связей='+d.removed_edges);load();loadHubs();async function loadRisks(){
-  const r = await fetch('/api/risks').then(x=>x.json()).catch(()=>({risks:[]}));
-  const box = document.getElementById('riskList');
-  if(!box) return;
-  box.innerHTML = '';
-  (r.risks || []).forEach(x => {
-    const d = document.createElement('div');
-    d.style.cursor = 'pointer';
-    d.style.marginBottom = '4px';
-    d.textContent = '⚠ ' + x.name + ' - ' + (x.reason || '');
-    d.onclick = () => { q.value = x.name.slice(0, 14); load(); };
-    box.appendChild(d);
-  });
-}
-loadRisks();loadClusters();loadAudit();})">Убрать дубли</button><button style='background:#16a34a' onclick="editGraph('add_node')">+ Узел</button><button style='background:#0284c7' onclick="editGraph('add_edge')">+ Связь</button><button style='background:#7c3aed' onclick="window.location='/export.html'">Скачать HTML-граф</button><button style='background:#0891b2' onclick="const v=prompt('Введите 17-значный VIN авто:');if(v)fetch('/api/vin',{method:'POST',body:JSON.stringify({vin:v})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.vehicle);load();})">Пробив VIN</button><button style='background:#059669' onclick="const c=prompt('Введите 8-значный код ЄДРПОУ:');if(c)fetch('/api/edrpou',{method:'POST',body:JSON.stringify({code:c})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.company);load();})">Пробив ЄДРПОУ</button><button style='background:#b45309' onclick="const q=prompt('ПІБ або ЄДРПОУ для пошуку судових справ:');if(q)fetch('/api/court',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Судовий реєстр</button><button style='background:#be123c' onclick="const q=prompt('ПІБ або ЄДРПОУ для перевірки в Реєстрі боржників:');if(q)fetch('/api/debtor',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Реєстр боржників</button><button style='background:#9333ea' onclick="const q=prompt('ПІБ або ЄДРПОУ:');if(q)fetch('/api/auto360',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert('Досье: '+d.title);load();})">Пробив 360° (1 клік)</button><input type='file' id='csvF' accept='.csv,.txt' style='display:none' onchange='upCsv(this)'><button style='background:#0f766e' onclick="csvF.click()">Загрузить CSV</button><input type='file' id='pdfF' accept='.pdf' style='display:none' onchange='upPdf(this)'><button style='background:#be185d' onclick="pdfF.click()">Загрузить PDF</button><input type='file' id='imgF' accept='image/*' style='display:none' onchange='upImg(this)'><button style='background:#8b5cf6' onclick="imgF.click()">Загрузить Фото/Скрин</button><button style='background:#b45309' onclick='makeCivicDoc()'>Звернення / Запит (КМДА/1551)</button><button style='background:#0284c7' onclick="const q=prompt('OSINT-пошук в інтернеті (ПІБ/ЄДРПОУ):');if(q){alert('Шукаю в мережі та аналізую...');fetch('/api/web_osint',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert(d.snippets||d.error);load();loadHubs();})}">Пошук в Мережі</button><button style='background:#475569' onclick="hideSys=!hideSys;load()">Фильтр: Системные</button><button style='background:#d97706' onclick="fetch('/api/toggle_demo',{method:'POST'}).then(r=>r.json()).then(d=>{alert(d.demo?'ВКЛЮЧЕН ДЕМО-РЕЖИМ (Без личных данных)':'ВКЛЮЧЕН БОЕВОЙ РЕЖИМ');load();loadHubs();})">Демо-режим</button><button onclick="resetLayout()">Сброс орбит</button>
+  <button style='background:#059669' onclick="fetch('/api/inbox',{method:'POST'}).then(()=>load())">Обработать INBOX</button><button style='background:#0369a1' onclick="window.location='/export.csv'">Экспорт CSV (Excel)</button><button style='background:#4f46e5' onclick="const a=prompt('Объект 1:');const b=prompt('Объект 2:');if(a&&b)fetch('/api/path?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)).then(r=>r.json()).then(d=>alert(d.chain))">Найти цепочку (A → B)</button><button style='background:#0d9488' onclick="fetch('/api/backup',{method:'POST'}).then(r=>r.json()).then(d=>alert('Снимок БД сохранён: '+d.file))">Бэкап БД</button><button style='background:#b45309' onclick="fetch('/api/dedup',{method:'POST'}).then(r=>r.json()).then(d=>{alert('Удалено дублей: узлов='+d.removed_nodes+', связей='+d.removed_edges);load();loadHubs();})">Убрать дубли</button><button style='background:#16a34a' onclick="editGraph('add_node')">+ Узел</button><button style='background:#0284c7' onclick="editGraph('add_edge')">+ Связь</button><button style='background:#7c3aed' onclick="window.location='/export.html'">Скачать HTML-граф</button><button style='background:#0891b2' onclick="const v=prompt('Введите 17-значный VIN авто:');if(v)fetch('/api/vin',{method:'POST',body:JSON.stringify({vin:v})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.vehicle);load();})">Пробив VIN</button><button style='background:#059669' onclick="const c=prompt('Введите 8-значный код ЄДРПОУ:');if(c)fetch('/api/edrpou',{method:'POST',body:JSON.stringify({code:c})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.company);load();})">Пробив ЄДРПОУ</button><button style='background:#b45309' onclick="const q=prompt('ПІБ або ЄДРПОУ для пошуку судових справ:');if(q)fetch('/api/court',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Судовий реєстр</button><button style='background:#be123c' onclick="const q=prompt('ПІБ або ЄДРПОУ для перевірки в Реєстрі боржників:');if(q)fetch('/api/debtor',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Реєстр боржників</button><button style='background:#9333ea' onclick="const q=prompt('ПІБ або ЄДРПОУ:');if(q)fetch('/api/auto360',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert('Досье: '+d.title);load();})">Пробив 360° (1 клік)</button><input type='file' id='csvF' accept='.csv,.txt' style='display:none' onchange='upCsv(this)'><button style='background:#0f766e' onclick="csvF.click()">Загрузить CSV</button><input type='file' id='pdfF' accept='.pdf' style='display:none' onchange='upPdf(this)'><button style='background:#be185d' onclick="pdfF.click()">Загрузить PDF</button><input type='file' id='imgF' accept='image/*' style='display:none' onchange='upImg(this)'><button style='background:#8b5cf6' onclick="imgF.click()">Загрузить Фото/Скрин</button><button style='background:#b45309' onclick='makeCivicDoc()'>Звернення / Запит (КМДА/1551)</button><button style='background:#0284c7' onclick="const q=prompt('OSINT-пошук в інтернеті (ПІБ/ЄДРПОУ):');if(q){alert('Шукаю в мережі та аналізую...');fetch('/api/web_osint',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert(d.snippets||d.error);load();loadHubs();})}">Пошук в Мережі</button><button style='background:#475569' onclick="hideSys=!hideSys;load()">Фильтр: Системные</button><button style='background:#d97706' onclick="fetch('/api/toggle_demo',{method:'POST'}).then(r=>r.json()).then(d=>{alert(d.demo?'ВКЛЮЧЕН ДЕМО-РЕЖИМ (Без личных данных)':'ВКЛЮЧЕН БОЕВОЙ РЕЖИМ');load();loadHubs();})">Демо-режим</button><button onclick="resetLayout()">Сброс орбит</button>
 </header>
 <div class="layout">
   <div class="canvas-wrap"><canvas id="c"></canvas></div>
@@ -117,11 +103,11 @@ c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.
 c.onpointerup=()=>{drag=null;pan=null;};
 c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
 function resetLayout(){pos={};hlIds=new Set();cam={x:0,y:0,z:1};}
-async function load(){try{const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=r.nodes||[];es=r.edges||[];}catch(e){console.error(e);}}
+async function load(){try{const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=(r.nodes||[]).filter(n=>!hideSys||n.entity_type!=='system');const ids=new Set(ns.map(n=>n.id));es=(r.edges||[]).filter(e=>ids.has(e.source_id)&&ids.has(e.target_id));}catch(e){console.error(e);}}
 async function runCouncil(){
-  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';if(String('НЕЙРОСЕТИ ДУМАЮТ...').length>60)showAiModal('НЕЙРОСЕТИ ДУМАЮТ...');
+  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
   const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());
-  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';if(String('ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ').length>60)showAiModal('ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ');
+  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';
   const out=document.getElementById('councilOut');out.innerHTML='';
   Object.entries(r.reports||{}).forEach(([m,txt])=>{out.innerHTML+=`<div class="rep-item"><b>${m}</b>${txt}</div>`;});
   load();
@@ -163,7 +149,7 @@ resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/
   </div>
 </div>
 <script>
-function showAiModal(txt){if(!txt||txt.length<15)return;document.getElementById('aiModalBody').innerText=txt;if(String(txt).length>60)showAiModal(txt);document.getElementById('aiModalOverlay').style.display='flex';}
+function showAiModal(txt){if(!txt||txt.length<15)return;document.getElementById('aiModalBody').innerText=txt;document.getElementById('aiModalOverlay').style.display='flex';}
 function dlAiModal(){const t=document.getElementById('aiModalBody').innerText;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='SABRINA_COUNCIL_VERDICT.md';a.click();}
 </script><script>
 const _origFetch = window.fetch;
@@ -184,22 +170,15 @@ window.fetch = async function(...args) {
   } catch(e) {}
   return res;
 };
-async async function dlCouncilMd(){
-  const r = await fetch('/api/last_verdict');
-  if (r.status !== 200) { alert('Файл на диске еще не готов или пуст! Дождитесь окончания работы нейросети.'); return; }
-  const blob = await r.blob();
+async function dlCouncilMd(){
+  const box = document.getElementById('councilOut');
+  const txt = window._lastCouncilVerdict || (box ? box.innerText : '');
+  if(!txt || txt.length < 15){ alert('Сначала запустите Совет нейросетей!'); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'SABRINA_VERDICT_SYNCED.md';
-  a.click();
-}
-function _unused_dl(){const r=await fetch('/api/last_verdict');if(r.status!==200){alert('Файл на диске ещё формируется!');return;}const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='SABRINA_VERDICT_SYNCED.md';a.click();}function _oldDl(){
-  const t = window._lastCouncilVerdict || document.getElementById('aiModalBody')?.innerText || document.getElementById('councilOut')?.innerText || '';
-  if (!t || t.length < 30) { alert('Сначала нажмите ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ и дождитесь завершения!'); return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([t], {type:'text/markdown;charset=utf-8'}));
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/markdown;charset=utf-8'}));
   a.download = 'SABRINA_COUNCIL_VERDICT_2027.md';
-  a.click();
+  document.body.appendChild(a); a.click(); a.remove();
 }
-</script></body>
+</script>
+</body>
 </html>
