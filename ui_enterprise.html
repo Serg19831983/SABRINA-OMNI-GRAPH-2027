@@ -184,7 +184,7 @@ window.fetch = async function(...args) {
   } catch(e) {}
   return res;
 };
-function dlCouncilMd(){
+async function dlCouncilMd(){const r=await fetch('/api/last_verdict');if(r.status!==200){alert('Файл на диске ещё формируется!');return;}const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='SABRINA_VERDICT_SYNCED.md';a.click();}function _oldDl(){
   const t = window._lastCouncilVerdict || document.getElementById('aiModalBody')?.innerText || document.getElementById('councilOut')?.innerText || '';
   if (!t || t.length < 30) { alert('Сначала нажмите ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ и дождитесь завершения!'); return; }
   const a = document.createElement('a');
