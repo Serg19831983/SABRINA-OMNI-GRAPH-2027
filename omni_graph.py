@@ -232,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                         es = raw_e
                 self._send(json.dumps({"nodes": ns, "edges": es}, ensure_ascii=False))
             elif p.path == "/report":
-                eid = int(qs.get("id", ["1"])[0])
+                eid = int(qs.get("id", ["53"])[0])
                 with get_conn() as db:
                     ent = db.execute("SELECT * FROM entities WHERE id=?", (eid,)).fetchone()
                     rels = db.execute("SELECT r.label, e1.name AS s, e2.name AS d FROM relations r JOIN entities e1 ON r.source_id=e1.id JOIN entities e2 ON r.target_id=e2.id WHERE (r.source_id = ? OR r.target_id = ?) AND e1.entity_type != 'system' AND e2.entity_type != 'system' AND e1.name NOT LIKE '%.py' AND e2.name NOT LIKE '%.py'", (eid, eid)).fetchall()
