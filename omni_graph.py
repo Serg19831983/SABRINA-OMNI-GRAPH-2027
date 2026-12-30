@@ -17,7 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "omni_graph_2027.db"
 OLLAMA = "http://127.0.0." + "1:11434"
 PORT, HOST = 5050, "0.0.0.0"
-MODELS = ["sabrina-director-turbo:latest", "sabrina-2027:latest"]
+MODELS = ["gemma4-gpu:latest", "sabrina-2027:latest"]
 _db_lock = threading.Lock()
 import hashlib as _hs, math as _mt
 def _get_vec(t):
