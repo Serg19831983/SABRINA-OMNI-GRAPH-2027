@@ -9,10 +9,10 @@ body{background:#060913;color:#e2e8f0;display:flex;flex-direction:column;height:
 header{background:rgba(15,23,42,.95);border-bottom:1px solid #1e293b;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .brand{font-weight:800;font-size:15px;letter-spacing:1px;color:#38bdf8;margin-right:auto}
 .badge{background:#064e3b;color:#34d399;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #059669}
-input{background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px 12px;border-radius:6px;font-size:13px;outline:none}
-input:focus{border-color:#38bdf8}
-button{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}
-button:hover{opacity:.9}
+input,select{background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px 10px;border-radius:6px;font-size:13px;outline:none}
+input:focus,select:focus{border-color:#38bdf8}
+button{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:600;font-size:12px;cursor:pointer}
+button:hover{opacity:.92}
 .layout{display:flex;flex:1;overflow:hidden}
 .canvas-wrap{flex:1;position:relative;background:radial-gradient(circle at center,#0f172a 0%,#060913 100%)}
 canvas{width:100%;height:100%;display:block;cursor:grab}
@@ -22,14 +22,48 @@ canvas{width:100%;height:100%;display:block;cursor:grab}
 textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;color:#f1f5f9;border-radius:6px;padding:8px;font-size:12px;resize:none;margin-bottom:8px}
 .rep-item{background:#0f172a;border-left:3px solid #38bdf8;padding:8px;margin-top:8px;font-size:12px;border-radius:4px}
 .rep-item b{color:#38bdf8;display:block;margin-bottom:3px}
+.clickable{cursor:pointer}
 </style>
 </head>
 <body>
 <header>
   <span class="brand">SABRINA OMNI-GRAPH 2027 // APEX COMMAND</span>
   <span class="badge">RTX 3060 CLUSTER ONLINE</span>
-  <select id='searchMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='txt'>Точный поиск</option><option value='vec'>Смысловой (ИИ)</option><option value='rrf'>Гибрид RRF (Точный+ИИ)</option></select><select id='timeMode' onchange='load()' style='background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:7px;border-radius:6px'><option value='all'>Время: Все связи</option><option value='curr'>Текущие (2024-2027)</option><option value='hist'>Исторические (Экс)</option></select><input id="q" placeholder="Фильтр объектов..." oninput="load()">
-  <button style='background:#059669' onclick="fetch('/api/inbox',{method:'POST'}).then(()=>load())">Обработать INBOX</button><button style='background:#0369a1' onclick="window.location='/export.csv'">Экспорт CSV (Excel)</button><button style='background:#4f46e5' onclick="const a=prompt('Объект 1:');const b=prompt('Объект 2:');if(a&&b)fetch('/api/path?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b)).then(r=>r.json()).then(d=>alert(d.chain))">Найти цепочку (A → B)</button><button style='background:#0d9488' onclick="fetch('/api/backup',{method:'POST'}).then(r=>r.json()).then(d=>alert('Снимок БД сохранён: '+d.file))">Бэкап БД</button><button style='background:#b45309' onclick="fetch('/api/dedup',{method:'POST'}).then(r=>r.json()).then(d=>{alert('Удалено дублей: узлов='+d.removed_nodes+', связей='+d.removed_edges);load();loadHubs();})">Убрать дубли</button><button style='background:#16a34a' onclick="editGraph('add_node')">+ Узел</button><button style='background:#0284c7' onclick="editGraph('add_edge')">+ Связь</button><button style='background:#7c3aed' onclick="window.location='/export.html'">Скачать HTML-граф</button><button style='background:#0891b2' onclick="const v=prompt('Введите 17-значный VIN авто:');if(v)fetch('/api/vin',{method:'POST',body:JSON.stringify({vin:v})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.vehicle);load();})">Пробив VIN</button><button style='background:#059669' onclick="const c=prompt('Введите 8-значный код ЄДРПОУ:');if(c)fetch('/api/edrpou',{method:'POST',body:JSON.stringify({code:c})}).then(r=>r.json()).then(d=>{alert('Найдено: '+d.company);load();})">Пробив ЄДРПОУ</button><button style='background:#b45309' onclick="const q=prompt('ПІБ або ЄДРПОУ для пошуку судових справ:');if(q)fetch('/api/court',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Судовий реєстр</button><button style='background:#be123c' onclick="const q=prompt('ПІБ або ЄДРПОУ для перевірки в Реєстрі боржників:');if(q)fetch('/api/debtor',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{window.open(d.url,'_blank');load();})">Реєстр боржників</button><button style='background:#9333ea' onclick="const q=prompt('ПІБ або ЄДРПОУ:');if(q)fetch('/api/auto360',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert('Досье: '+d.title);load();})">Пробив 360° (1 клік)</button><input type='file' id='csvF' accept='.csv,.txt' style='display:none' onchange='upCsv(this)'><button style='background:#0f766e' onclick="csvF.click()">Загрузить CSV</button><input type='file' id='pdfF' accept='.pdf' style='display:none' onchange='upPdf(this)'><button style='background:#be185d' onclick="pdfF.click()">Загрузить PDF</button><input type='file' id='imgF' accept='image/*' style='display:none' onchange='upImg(this)'><button style='background:#8b5cf6' onclick="imgF.click()">Загрузить Фото/Скрин</button><button style='background:#b45309' onclick='makeCivicDoc()'>Звернення / Запит (КМДА/1551)</button><button style='background:#0284c7' onclick="const q=prompt('OSINT-пошук в інтернеті (ПІБ/ЄДРПОУ):');if(q){alert('Шукаю в мережі та аналізую...');fetch('/api/web_osint',{method:'POST',body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{alert(d.snippets||d.error);load();loadHubs();})}">Пошук в Мережі</button><button style='background:#475569' onclick="hideSys=!hideSys;load()">Фильтр: Системные</button><button style='background:#d97706' onclick="fetch('/api/toggle_demo',{method:'POST'}).then(r=>r.json()).then(d=>{alert(d.demo?'ВКЛЮЧЕН ДЕМО-РЕЖИМ (Без личных данных)':'ВКЛЮЧЕН БОЕВОЙ РЕЖИМ');load();loadHubs();})">Демо-режим</button><button onclick="resetLayout()">Сброс орбит</button>
+  <select id="searchMode" onchange="load()">
+    <option value="txt">Точный поиск</option>
+    <option value="vec">Смысловой (ИИ)</option>
+    <option value="rrf">Гибрид RRF (Точный+ИИ)</option>
+  </select>
+  <select id="timeMode" onchange="load()">
+    <option value="all">Время: Все связи</option>
+    <option value="curr">Текущие (2024-2027)</option>
+    <option value="hist">Исторические (Экс)</option>
+  </select>
+  <input id="q" placeholder="Фильтр объектов..." oninput="load()">
+  <button style="background:#059669" onclick="postJson('/api/inbox').then(()=>refreshAll())">Обработать INBOX</button>
+  <button style="background:#0369a1" onclick="location='/export.csv'">Экспорт CSV (Excel)</button>
+  <button style="background:#4f46e5" onclick="findPath()">Найти цепочку (A → B)</button>
+  <button style="background:#0d9488" onclick="postJson('/api/backup').then(d=>alert('Снимок БД сохранён: '+(d.file||'')))">Бэкап БД</button>
+  <button style="background:#b45309" onclick="postJson('/api/dedup').then(d=>{alert(`Удалено дублей: узлов=${d.removed_nodes??0}, связей=${d.removed_edges??0}`);refreshAll();})">Убрать дубли</button>
+  <button style="background:#16a34a" onclick="editGraph('add_node')">+ Узел</button>
+  <button style="background:#0284c7" onclick="editGraph('add_edge')">+ Связь</button>
+  <button style="background:#7c3aed" onclick="location='/export.html'">Скачать HTML-граф</button>
+  <button style="background:#0891b2" onclick="lookupVin()">Пробив VIN</button>
+  <button style="background:#059669" onclick="lookupEdrpou()">Пробив ЄДРПОУ</button>
+  <button style="background:#b45309" onclick="openRegistry('/api/court','ПІБ або ЄДРПОУ для пошуку судових справ:')">Судовий реєстр</button>
+  <button style="background:#be123c" onclick="openRegistry('/api/debtor','ПІБ або ЄДРПОУ для перевірки в Реєстрі боржників:')">Реєстр боржників</button>
+  <button style="background:#9333ea" onclick="lookupAuto360()">Пробив 360° (1 клік)</button>
+  <input type="file" id="csvF" accept=".csv,.txt" style="display:none" onchange="upCsv(this)">
+  <button style="background:#0f766e" onclick="csvF.click()">Загрузить CSV</button>
+  <input type="file" id="pdfF" accept=".pdf" style="display:none" onchange="upPdf(this)">
+  <button style="background:#be185d" onclick="pdfF.click()">Загрузить PDF</button>
+  <input type="file" id="imgF" accept="image/*" style="display:none" onchange="upImg(this)">
+  <button style="background:#8b5cf6" onclick="imgF.click()">Загрузить Фото/Скрин</button>
+  <button style="background:#b45309" onclick="makeCivicDoc()">Звернення / Запит (КМДА/1551)</button>
+  <button style="background:#0284c7" onclick="webOsint()">Пошук в Мережі</button>
+  <button style="background:#475569" onclick="hideSys=!hideSys;load()">Фильтр: Системные</button>
+  <button style="background:#d97706" onclick="postJson('/api/toggle_demo').then(d=>{alert(d.demo?'ВКЛЮЧЕН ДЕМО-РЕЖИМ (Без личных данных)':'ВКЛЮЧЕН БОЕВОЙ РЕЖИМ');refreshAll();})">Демо-режим</button>
+  <button onclick="resetLayout()">Сброс орбит</button>
 </header>
 <div class="layout">
   <div class="canvas-wrap"><canvas id="c"></canvas></div>
@@ -38,104 +72,20 @@ textarea{width:100%;height:95px;background:#090d16;border:1px solid #334155;colo
       <h3>Совет всех ИИ (1 клик)</h3>
       <textarea id="taskIn" placeholder="Введите досье, задачу или запрос для параллельного разбора всеми моделями RTX 3060..."></textarea>
       <button style="width:100%" id="runBtn" onclick="runCouncil()">ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ</button>
-      <button onclick="dlCouncilMd()" style="margin-top:6px;width:100%;padding:6px;background:#0ea5e9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">💾 Скачать ответ Совета ИИ (.md)</button><div id="councilOut" style="max-height:360px;overflow-y:auto;background:#0f172a;border:1px solid #38bdf8;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;color:#f8fafc;"></div>
+      <button id="dlMdBtn" onclick="dlCouncilMd()" style="margin-top:6px;width:100%;padding:6px;background:#0ea5e9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">💾 Скачать ответ Совета ИИ (.md)</button>
+      <div id="councilOut" style="max-height:360px;overflow-y:auto;background:#0f172a;border:1px solid #38bdf8;padding:10px;margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;color:#f8fafc;"></div>
     </div>
-    <div class="panel" id="auditPanel"><h3>Аудит противоречий (Self-Correction)</h3><div id="auditList" style="font-size:12px;line-height:1.5;color:#fbbf24"></div></div><div class="panel" id="clustersPanel"><h3>Кластеры сообществ (GraphRAG)</h3><div id="clustersList" style="font-size:12px;line-height:1.5"></div></div><div class="panel"><h3>Скоринг ризиків (Авто-аудит)</h3><div id="riskList" style="font-size:12px;color:#fbbf24;line-height:1.5"></div></div><div class="panel" id="hubsPanel"><h3>Топ пересечений (Центры связей)</h3><div id="hubsList" style="font-size:12px;line-height:1.6"></div></div><div class="panel" id="nodeCard" style="display:none">
+    <div class="panel" id="auditPanel"><h3>Аудит противоречий (Self-Correction)</h3><div id="auditList" style="font-size:12px;line-height:1.5;color:#fbbf24"></div></div>
+    <div class="panel" id="clustersPanel"><h3>Кластеры сообществ (GraphRAG)</h3><div id="clustersList" style="font-size:12px;line-height:1.5"></div></div>
+    <div class="panel"><h3>Скоринг ризиків (Авто-аудит)</h3><div id="riskList" style="font-size:12px;color:#fbbf24;line-height:1.5"></div></div>
+    <div class="panel" id="hubsPanel"><h3>Топ пересечений (Центры связей)</h3><div id="hubsList" style="font-size:12px;line-height:1.6"></div></div>
+    <div class="panel" id="nodeCard" style="display:none">
       <h3>Карточка объекта</h3>
       <div id="nodeInfo" style="font-size:13px;line-height:1.5"></div>
     </div>
   </div>
 </div>
-<script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-let ns=[],es=[],pos={},drag=null,hideSys=true,hlIds=new Set(),cam={x:0,y:0,z:1},pan=null;
-const colors={person:'#38bdf8',company:'#a85bfa',vehicle:'#10b981',doc:'#f59e0b'};
-function resize(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
-window.onresize=resize;
-function stepPhysics(){
-  const W=c.clientWidth,H=c.clientHeight;
-  ns.forEach((n,i)=>{if(!pos[n.id]){const a=i*2.39996,r=80+Math.sqrt(i)*55;pos[n.id]={x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r,vx:0,vy:0};}});
-  for(let i=0;i<ns.length;i++){
-    for(let j=i+1;j<ns.length;j++){
-      let p1=pos[ns[i].id],p2=pos[ns[j].id],dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1;
-      if(d<220){let f=(220-d)*0.05;p1.vx-=(dx/d)*f;p1.vy-=(dy/d)*f;p2.vx+=(dx/d)*f;p2.vy+=(dy/d)*f;}
-    }
-  }
-  es.forEach(e=>{
-    let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
-    let dx=p2.x-p1.x,dy=p2.y-p1.y,d=Math.hypot(dx,dy)||1,f=(d-240)*0.015;
-    p1.vx+=(dx/d)*f;p1.vy+=(dy/d)*f;p2.vx-=(dx/d)*f;p2.vy-=(dy/d)*f;
-  });
-  ns.forEach(n=>{
-    let p=pos[n.id];if(drag===n.id)return;
-    p.vx+=(W/2-p.x)*0.002;p.vy+=(H/2-p.y)*0.002;
-    p.x+=p.vx;p.y+=p.vy;p.vx*=0.82;p.vy*=0.82;
-  });
-}
-function loop(){
-  stepPhysics();
-  ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
-  ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.z,cam.z);
-  es.forEach(e=>{
-    let p1=pos[e.source_id],p2=pos[e.target_id];if(!p1||!p2)return;
-    const isHl=hlIds.has(e.source_id)&&hlIds.has(e.target_id);ctx.strokeStyle=isHl?'#fbbf24':'rgba(56,189,248,0.35)';ctx.lineWidth=isHl?3.5:1.5;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
-    let mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
-    ctx.fillStyle='#94a3b8';ctx.font='11px Segoe UI';ctx.textAlign='center';ctx.fillText(e.label,mx,my-4);
-  });
-  ns.forEach(n=>{
-    let p=pos[n.id],col=hlIds.has(n.id)?'#fbbf24':(colors[n.entity_type]||'#38bdf8');
-    ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fillStyle=col;
-    ctx.beginPath();ctx.arc(p.x,p.y,13,0,6.28);ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle='#f8fafc';ctx.font='600 12px Segoe UI';ctx.textAlign='center';
-    ctx.fillText(n.name.slice(0,32),p.x,p.y+26);
-  });
-  ctx.restore();requestAnimationFrame(loop);
-}
-function toWorld(ev){const r=c.getBoundingClientRect();return {x:(ev.clientX-r.left-cam.x)/cam.z,y:(ev.clientY-r.top-cam.y)/cam.z};}
-c.onpointerdown=ev=>{
-  const w=toWorld(ev),hit=ns.find(n=>Math.hypot(pos[n.id].x-w.x,pos[n.id].y-w.y)<18);
-  if(hit){
-    drag=hit.id;window._curHitId=hit.id;document.getElementById('nodeCard').style.display='block';
-    document.getElementById('nodeInfo').innerHTML=`<b>${hit.name}</b><br>Тип: ${hit.entity_type} | Источник: ${hit.source}<br><br><button onclick="window.open('/report?id=${hit.id}','_blank')">Открыть досье-отчёт</button><br><br><select id='civicDept' style='background:#0f172a;color:#fff;border:1px solid #334155;padding:5px;border-radius:4px'><option value='kmda'>КМДА</option><option value='1551'>1551 Київ</option><option value='1545'>1545 Уряд</option><option value='ombudsman'>Омбудсман</option><option value='gunp'>ГУНП Київ</option><option value='solom'>Солом'янська РДА</option></select> <button style='background:#0d9488' onclick="fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({dept:civicDept.value,id:window._curHitId})}).then(r=>r.json()).then(d=>{navigator.clipboard.writeText(d.doc);alert('Звернення скопійовано в буфер:\n\n'+d.doc)})">Звернення</button> <button style='background:#0284c7' onclick="fetch('/api/tg_send',{method:'POST',body:JSON.stringify({id:window._curHitId})}).then(r=>r.json()).then(d=>alert(d.sent?'Отправлено в Telegram!':'Сводка (задайте TG_BOT_TOKEN):\n'+d.preview))">В Telegram</button> <button style='background:#dc2626' onclick="editGraph('del_node',${hit.id})">Удалить</button>`;
-  }else{pan={x:ev.clientX-cam.x,y:ev.clientY-cam.y};}
-};
-c.onpointermove=ev=>{if(drag){const w=toWorld(ev);pos[drag].x=w.x;pos[drag].y=w.y;}else if(pan){cam.x=ev.clientX-pan.x;cam.y=ev.clientY-pan.y;}};
-c.onpointerup=()=>{drag=null;pan=null;};
-c.onwheel=ev=>{ev.preventDefault();cam.z=Math.max(0.3,Math.min(3,cam.z*(ev.deltaY<0?1.1:0.9)));};
-function resetLayout(){pos={};hlIds=new Set();cam={x:0,y:0,z:1};}
-async function load(){try{const r=await fetch('/api/graph?mode='+searchMode.value+'&tmode='+timeMode.value+'&q='+encodeURIComponent(q.value)).then(x=>x.json());ns=(r.nodes||[]).filter(n=>!hideSys||n.entity_type!=='system');const ids=new Set(ns.map(n=>n.id));es=(r.edges||[]).filter(e=>ids.has(e.source_id)&&ids.has(e.target_id));}catch(e){console.error(e);}}
-async function runCouncil(){
-  const t=taskIn.value.trim();if(!t)return;const btn=document.getElementById('runBtn');btn.innerText='НЕЙРОСЕТИ ДУМАЮТ...';
-  const r=await fetch('/api/council',{method:'POST',body:JSON.stringify({task:t})}).then(x=>x.json());
-  btn.innerText='ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';
-  const out=document.getElementById('councilOut');out.innerHTML='';
-  Object.entries(r.reports||{}).forEach(([m,txt])=>{out.innerHTML+=`<div class="rep-item"><b>${m}</b>${txt}</div>`;});
-  load();
-}
-async function editGraph(act,id=0){let p={act,id};if(act==='add_node'){p.name=prompt('Имя/Название:');if(!p.name)return;p.type=prompt('Тип (person/company/vehicle/doc):','company');}if(act==='add_edge'){p.src=prompt('ID источника:');p.dst=prompt('ID цели:');p.label=prompt('Связь:','Связан');if(!p.src||!p.dst)return;}await fetch('/api/edit',{method:'POST',body:JSON.stringify(p)});load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();}
-function upCsv(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{fetch('/api/import_csv',{method:'POST',body:JSON.stringify({csv:r.result})}).then(x=>x.json()).then(d=>{alert('Импортировано связей: '+d.added);load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();});};r.readAsText(f);}
-function upPdf(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{alert('PDF отправлен на разбор RTX 3060...');fetch('/api/import_pdf',{method:'POST',body:JSON.stringify({b64:r.result})}).then(x=>x.json()).then(d=>{alert(d.error||'PDF разобран!');load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();});};r.readAsDataURL(f);}
-function upImg(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{alert('Скриншот отправлен в qwen2.5vl:7b...');fetch('/api/import_img',{method:'POST',body:JSON.stringify({b64:r.result})}).then(()=>{alert('Скриншот распознан!');load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();});};r.readAsDataURL(f);}
-async function loadClusters(){const r=await fetch('/api/clusters').then(x=>x.json());document.getElementById('clustersList').innerHTML=(r.clusters||[]).map(c=>`<div style="margin-bottom:5px;border-left:2px solid #a85bfa;padding-left:6px"><b>${c.hub}</b> (${c.size} узл.)<br><span style="color:#94a3b8">${c.members.join(', ')}</span></div>`).join('');}
-async function loadAudit(){const r=await fetch('/api/audit').then(x=>x.json());const c=(r.conflicts||[]).map(x=>`<div>⚠ <b>${x.target}</b>: ${x.details}</div>`);const d=(r.dup_codes||[]).map(x=>`<div>🔁 Код <b>${x.code}</b>: ${x.names}</div>`);document.getElementById('auditList').innerHTML=(c.concat(d).join(''))||'<span style="color:#34d399">Противоречий не найдено</span>';}
 
-async function loadHubs(){try{const r=await fetch('/api/hubs').then(x=>x.json());const b=document.getElementById('hubsList');if(b)b.innerHTML=(r.hubs||[]).map(h=>`<div style="cursor:pointer;color:#38bdf8" onclick="q.value='${h.name.slice(0,15)}';load()">• <b>${h.name}</b> (${h.deg} зв.)</div>`).join('');}catch(e){}}
-async function loadClusters(){try{const r=await fetch('/api/clusters').then(x=>x.json());const b=document.getElementById('clustersList');if(b)b.innerHTML=(r.clusters||[]).map(c=>`<div style="margin-bottom:5px;border-left:2px solid #a85bfa;padding-left:6px"><b>${c.hub}</b> (${c.size} узл.)<br><span style="color:#94a3b8">${c.members.join(', ')}</span></div>`).join('');}catch(e){}}
-async function loadAudit(){try{const r=await fetch('/api/audit').then(x=>x.json());const b=document.getElementById('auditList');if(b){const c=(r.conflicts||[]).map(x=>`<div>⚠ <b>${x.target}</b>: ${x.details}</div>`);const d=(r.dup_codes||[]).map(x=>`<div>🔁 Код <b>${x.code}</b>: ${x.names}</div>`);b.innerHTML=(c.concat(d).join(''))||'<span style="color:#34d399">Противоречий не найдено</span>';}}catch(e){}}
-
-async function makeCivicDoc(){const t=prompt('Об\'єкт/фігурант для перевірки (або пусто):',q.value||'');if(t===null)return;const tp=prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):','Запит на публічну інформацію')||'Запит на публічну інформацію';const r=await fetch('/api/civic_doc',{method:'POST',body:JSON.stringify({target:t,type:tp})}).then(x=>x.json());const w=window.open('','_blank');w.document.write('<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">'+r.doc+'</pre>');}
-function dlCouncil(){
-  const box = document.getElementById('councilOut') || document.querySelector('#councilBox pre, #councilRes, .council-out');
-  const txt = box ? box.innerText : '';
-  if(!txt || txt.length < 10){ alert('Сначала нажмите ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ!'); return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([txt], {type:'text/markdown;charset=utf-8'}));
-  a.download = 'COUNCIL_REPORT_2027.md';
-  document.body.appendChild(a); a.click(); a.remove();
-}
-resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/risks').then(x=>x.json());riskList.innerHTML=(r.risks||[]).map(x=>`<div style='cursor:pointer' onclick="q.value='${x.name.slice(0,14)}';load()">⚠ <b>${x.name}</b> - ${x.reason}</div>`).join('');}loadRisks();loadClusters();loadAudit();loop();
-</script>
-<script></script>
 <div id="aiModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.85);z-index:9999;align-items:center;justify-content:center;">
   <div style="width:76%;max-width:960px;max-height:84vh;background:#0f172a;border:2px solid #38bdf8;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(56,189,248,0.3);">
     <div style="padding:12px 18px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;">
@@ -148,37 +98,330 @@ resize();load();loadHubs();async function loadRisks(){const r=await fetch('/api/
     <div id="aiModalBody" style="padding:18px;overflow-y:auto;white-space:pre-wrap;color:#f1f5f9;font-size:14px;line-height:1.55;"></div>
   </div>
 </div>
+
 <script>
-function showAiModal(txt){if(!txt||txt.length<15)return;document.getElementById('aiModalBody').innerText=txt;document.getElementById('aiModalOverlay').style.display='flex';}
-function dlAiModal(){const t=document.getElementById('aiModalBody').innerText;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown;charset=utf-8'}));a.download='SABRINA_COUNCIL_VERDICT.md';a.click();}
-</script><script>
-const _origFetch = window.fetch;
-window.fetch = async function(...args) {
-  const res = await _origFetch.apply(this, args);
-  try {
-    if (String(args[0]).includes('/api/council')) {
-      const clone = res.clone();
-      const data = await clone.json();
-      const txt = data.verdict || data.response || data.answer || data.result || JSON.stringify(data, null, 2);
-      if (txt && txt.length > 30) {
-        window._lastCouncilVerdict = txt;
-        if (typeof showAiModal === 'function') showAiModal(txt);
-        const b = document.querySelector('button[onclick="dlCouncilMd()"]');
-        if (b) { b.style.background = '#10b981'; b.innerText = '💾 Скачать готовый отчёт (.md)'; }
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+let ns = [], es = [], pos = {}, drag = null, hideSys = true, hlIds = new Set();
+let cam = {x:0, y:0, z:1}, pan = null, lastCouncilText = '';
+const colors = {person:'#38bdf8', company:'#a85bfa', vehicle:'#10b981', doc:'#f59e0b'};
+
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function postJson(url, body = null){
+  const opts = {method:'POST'};
+  if(body !== null){
+    opts.headers = {'Content-Type':'application/json'};
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(url, opts);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function resize(){
+  const dpr = devicePixelRatio || 1;
+  c.width = c.clientWidth * dpr;
+  c.height = c.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.onresize = resize;
+
+function stepPhysics(){
+  const W = c.clientWidth, H = c.clientHeight;
+  ns.forEach((n, i) => {
+    if(!pos[n.id]){
+      const a = i * 2.39996, r = 80 + Math.sqrt(i) * 55;
+      pos[n.id] = {x: W/2 + Math.cos(a)*r, y: H/2 + Math.sin(a)*r, vx:0, vy:0};
+    }
+  });
+  for(let i = 0; i < ns.length; i++){
+    for(let j = i + 1; j < ns.length; j++){
+      const p1 = pos[ns[i].id], p2 = pos[ns[j].id];
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy) || 1;
+      if(d < 220){
+        const f = (220 - d) * 0.05;
+        p1.vx -= (dx/d)*f; p1.vy -= (dy/d)*f;
+        p2.vx += (dx/d)*f; p2.vy += (dy/d)*f;
       }
     }
-  } catch(e) {}
-  return res;
+  }
+  es.forEach(e => {
+    const p1 = pos[e.source_id], p2 = pos[e.target_id];
+    if(!p1 || !p2) return;
+    const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy) || 1, f = (d - 240) * 0.015;
+    p1.vx += (dx/d)*f; p1.vy += (dy/d)*f;
+    p2.vx -= (dx/d)*f; p2.vy -= (dy/d)*f;
+  });
+  ns.forEach(n => {
+    const p = pos[n.id];
+    if(drag === n.id) return;
+    p.vx += (W/2 - p.x) * 0.002;
+    p.vy += (H/2 - p.y) * 0.002;
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.82; p.vy *= 0.82;
+  });
+}
+
+function loop(){
+  stepPhysics();
+  ctx.clearRect(0, 0, c.clientWidth, c.clientHeight);
+  ctx.save();
+  ctx.translate(cam.x, cam.y);
+  ctx.scale(cam.z, cam.z);
+
+  es.forEach(e => {
+    const p1 = pos[e.source_id], p2 = pos[e.target_id];
+    if(!p1 || !p2) return;
+    const isHl = hlIds.has(e.source_id) && hlIds.has(e.target_id);
+    ctx.strokeStyle = isHl ? '#fbbf24' : 'rgba(56,189,248,0.35)';
+    ctx.lineWidth = isHl ? 3.5 : 1.5;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(e.label || '', (p1.x+p2.x)/2, (p1.y+p2.y)/2 - 4);
+  });
+
+  ns.forEach(n => {
+    const p = pos[n.id];
+    if(!p) return;
+    const col = hlIds.has(n.id) ? '#fbbf24' : (colors[n.entity_type] || '#38bdf8');
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.font = '600 12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(String(n.name || '').slice(0, 32), p.x, p.y + 26);
+  });
+
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+
+function toWorld(ev){
+  const r = c.getBoundingClientRect();
+  return {x:(ev.clientX - r.left - cam.x)/cam.z, y:(ev.clientY - r.top - cam.y)/cam.z};
+}
+
+function renderNodeCard(hit){
+  const card = document.getElementById('nodeCard');
+  const info = document.getElementById('nodeInfo');
+  card.style.display = 'block';
+  info.innerHTML = `
+    <b>${esc(hit.name)}</b><br>
+    Тип: ${esc(hit.entity_type)} | Источник: ${esc(hit.source)}<br><br>
+    <button onclick="window.open('/report?id=${encodeURIComponent(hit.id)}','_blank')">Открыть досье-отчёт</button><br><br>
+    <select id="civicDept">
+      <option value="kmda">КМДА</option>
+      <option value="1551">1551 Київ</option>
+      <option value="1545">1545 Уряд</option>
+      <option value="ombudsman">Омбудсман</option>
+      <option value="gunp">ГУНП Київ</option>
+      <option value="solom">Солом'янська РДА</option>
+    </select>
+    <button id="civicBtn" style="background:#0d9488">Звернення</button>
+    <button id="tgBtn" style="background:#0284c7">В Telegram</button>
+    <button id="delBtn" style="background:#dc2626">Удалить</button>
+  `;
+  document.getElementById('civicBtn').onclick = async () => {
+    const dept = document.getElementById('civicDept').value;
+    const d = await postJson('/api/civic_doc', {dept, id: hit.id});
+    try{ await navigator.clipboard.writeText(d.doc || ''); }catch(_){}
+    alert('Звернення скопійовано в буфер:\n\n' + (d.doc || ''));
+  };
+  document.getElementById('tgBtn').onclick = async () => {
+    const d = await postJson('/api/tg_send', {id: hit.id});
+    alert(d.sent ? 'Отправлено в Telegram!' : 'Сводка:\n' + (d.preview || ''));
+  };
+  document.getElementById('delBtn').onclick = () => editGraph('del_node', hit.id);
+}
+
+c.onpointerdown = ev => {
+  const w = toWorld(ev);
+  const hit = ns.find(n => pos[n.id] && Math.hypot(pos[n.id].x - w.x, pos[n.id].y - w.y) < 18);
+  if(hit){ drag = hit.id; renderNodeCard(hit); }
+  else{ pan = {x: ev.clientX - cam.x, y: ev.clientY - cam.y}; }
 };
-async function dlCouncilMd(){
-  const box = document.getElementById('councilOut');
-  const txt = window._lastCouncilVerdict || (box ? box.innerText : '');
+c.onpointermove = ev => {
+  if(drag){ const w = toWorld(ev); pos[drag].x = w.x; pos[drag].y = w.y; }
+  else if(pan){ cam.x = ev.clientX - pan.x; cam.y = ev.clientY - pan.y; }
+};
+c.onpointerup = () => { drag = null; pan = null; };
+c.onwheel = ev => { ev.preventDefault(); cam.z = Math.max(0.3, Math.min(3, cam.z * (ev.deltaY < 0 ? 1.1 : 0.9))); };
+function resetLayout(){ pos = {}; hlIds = new Set(); cam = {x:0, y:0, z:1}; }
+
+function applyFilter(name){
+  document.getElementById('q').value = String(name || '').slice(0, 24);
+  load();
+}
+
+async function load(){
+  try{
+    const url = `/api/graph?mode=${encodeURIComponent(searchMode.value)}&tmode=${encodeURIComponent(timeMode.value)}&q=${encodeURIComponent(q.value)}`;
+    const r = await fetch(url).then(x => x.json());
+    ns = (r.nodes || []).filter(n => !hideSys || n.entity_type !== 'system');
+    const ids = new Set(ns.map(n => n.id));
+    es = (r.edges || []).filter(e => ids.has(e.source_id) && ids.has(e.target_id));
+  }catch(e){ console.error(e); }
+}
+
+async function loadHubs(){
+  try{
+    const r = await fetch('/api/hubs').then(x => x.json());
+    const b = document.getElementById('hubsList');
+    b.innerHTML = '';
+    (r.hubs || []).forEach(h => {
+      const div = document.createElement('div');
+      div.className = 'clickable';
+      div.style.color = '#38bdf8';
+      div.innerHTML = `• <b>${esc(h.name)}</b> (${esc(h.deg)} зв.)`;
+      div.onclick = () => applyFilter(h.name);
+      b.appendChild(div);
+    });
+  }catch(_){}
+}
+
+async function loadClusters(){
+  try{
+    const r = await fetch('/api/clusters').then(x => x.json());
+    const b = document.getElementById('clustersList');
+    b.innerHTML = (r.clusters || []).map(cl =>
+      `<div style="margin-bottom:5px;border-left:2px solid #a85bfa;padding-left:6px"><b>${esc(cl.hub)}</b> (${esc(cl.size)} узл.)<br><span style="color:#94a3b8">${esc((cl.members||[]).join(', '))}</span></div>`
+    ).join('');
+  }catch(_){}
+}
+
+async function loadAudit(){
+  try{
+    const r = await fetch('/api/audit').then(x => x.json());
+    const cList = (r.conflicts || []).map(x => `<div>⚠ <b>${esc(x.target)}</b>: ${esc(x.details)}</div>`);
+    const dList = (r.dup_codes || []).map(x => `<div>🔁 Код <b>${esc(x.code)}</b>: ${esc(x.names)}</div>`);
+    document.getElementById('auditList').innerHTML = cList.concat(dList).join('') || '<span style="color:#34d399">Противоречий не найдено</span>';
+  }catch(_){}
+}
+
+async function loadRisks(){
+  try{
+    const r = await fetch('/api/risks').then(x => x.json());
+    const b = document.getElementById('riskList');
+    b.innerHTML = '';
+    (r.risks || []).forEach(x => {
+      const div = document.createElement('div');
+      div.className = 'clickable';
+      div.innerHTML = `⚠ <b>${esc(x.name)}</b> - ${esc(x.reason)}`;
+      div.onclick = () => applyFilter(x.name);
+      b.appendChild(div);
+    });
+  }catch(_){}
+}
+
+function refreshAll(){ load(); loadHubs(); loadClusters(); loadAudit(); loadRisks(); }
+
+async function runCouncil(){
+  const t = taskIn.value.trim();
+  if(!t) return;
+  const btn = document.getElementById('runBtn');
+  btn.innerText = 'НЕЙРОСЕТИ ДУМАЮТ...';
+  try{
+    const r = await postJson('/api/council', {task:t});
+    const out = document.getElementById('councilOut');
+    out.innerHTML = '';
+    const reports = r.reports || {};
+    Object.entries(reports).forEach(([m, txt]) => {
+      const div = document.createElement('div');
+      div.className = 'rep-item';
+      div.innerHTML = `<b>${esc(m)}</b>${esc(txt)}`;
+      out.appendChild(div);
+    });
+    const verdict = r.verdict || r.response || r.answer || r.result || Object.values(reports).join('\n\n');
+    if(verdict && verdict.length > 15){
+      lastCouncilText = verdict;
+      showAiModal(verdict);
+      const dl = document.getElementById('dlMdBtn');
+      dl.style.background = '#10b981';
+      dl.innerText = '💾 Скачать готовый отчёт (.md)';
+    }
+    load();
+  }finally{
+    btn.innerText = 'ЗАПУСТИТЬ СОВЕТ НЕЙРОСЕТЕЙ';
+  }
+}
+
+function showAiModal(txt){
+  if(!txt || txt.length < 15) return;
+  document.getElementById('aiModalBody').innerText = txt;
+  document.getElementById('aiModalOverlay').style.display = 'flex';
+}
+function dlAiModal(){
+  const t = document.getElementById('aiModalBody').innerText;
+  downloadMd(t, 'SABRINA_COUNCIL_VERDICT.md');
+}
+function dlCouncilMd(){
+  const txt = lastCouncilText || document.getElementById('councilOut').innerText;
   if(!txt || txt.length < 15){ alert('Сначала запустите Совет нейросетей!'); return; }
+  downloadMd(txt, 'SABRINA_COUNCIL_VERDICT_2027.md');
+}
+function downloadMd(txt, filename){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], {type:'text/markdown;charset=utf-8'}));
-  a.download = 'SABRINA_COUNCIL_VERDICT_2027.md';
+  a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
 }
+
+async function editGraph(act, id = 0){
+  const p = {act, id};
+  if(act === 'add_node'){
+    p.name = prompt('Имя/Название:'); if(!p.name) return;
+    p.type = prompt('Тип (person/company/vehicle/doc):', 'company');
+  }
+  if(act === 'add_edge'){
+    p.src = prompt('ID источника:'); p.dst = prompt('ID цели:');
+    p.label = prompt('Связь:', 'Связан');
+    if(!p.src || !p.dst) return;
+  }
+  await postJson('/api/edit', p);
+  refreshAll();
+}
+
+function findPath(){
+  const a = prompt('Объект 1:'), b = prompt('Объект 2:');
+  if(a && b) fetch(`/api/path?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`).then(r=>r.json()).then(d=>alert(d.chain||''));
+}
+function lookupVin(){ const v = prompt('Введите 17-значный VIN авто:'); if(v) postJson('/api/vin',{vin:v}).then(d=>{alert('Найдено: '+(d.vehicle||''));load();}); }
+function lookupEdrpou(){ const code = prompt('Введите 8-значный код ЄДРПОУ:'); if(code) postJson('/api/edrpou',{code}).then(d=>{alert('Найдено: '+(d.company||''));load();}); }
+function lookupAuto360(){ const query = prompt('ПІБ або ЄДРПОУ:'); if(query) postJson('/api/auto360',{query}).then(d=>{alert('Досье: '+(d.title||''));load();}); }
+function openRegistry(url, msg){ const query = prompt(msg); if(query) postJson(url,{query}).then(d=>{if(d.url)window.open(d.url,'_blank');load();}); }
+function webOsint(){ const query = prompt('OSINT-пошук в інтернеті (ПІБ/ЄДРПОУ):'); if(!query)return; alert('Шукаю в мережі та аналізую...'); postJson('/api/web_osint',{query}).then(d=>{alert(d.snippets||d.error||'');refreshAll();}); }
+
+function upCsv(el){
+  const f = el.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => postJson('/api/import_csv',{csv:r.result}).then(d=>{alert('Импортировано связей: '+(d.added??0));refreshAll();});
+  r.readAsText(f);
+}
+function upPdf(el){
+  const f = el.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { alert('PDF отправлен на разбор RTX 3060...'); postJson('/api/import_pdf',{b64:r.result}).then(d=>{alert(d.error||'PDF разобран!');refreshAll();}); };
+  r.readAsDataURL(f);
+}
+function upImg(el){
+  const f = el.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { alert('Скриншот отправлен в qwen2.5vl:7b...'); postJson('/api/import_img',{b64:r.result}).then(()=>{alert('Скриншот распознан!');refreshAll();}); };
+  r.readAsDataURL(f);
+}
+async function makeCivicDoc(){
+  const target = prompt("Об'єкт/фігурант для перевірки (або пусто):", q.value || '');
+  if(target === null) return;
+  const type = prompt('Тип (Заява / Скарга / Клопотання / Запит на публічну інформацію):', 'Запит на публічну інформацію') || 'Запит на публічну інформацію';
+  const d = await postJson('/api/civic_doc', {target, type});
+  const w = window.open('', '_blank');
+  w.document.write(`<pre style="white-space:pre-wrap;font-family:Arial;padding:24px;max-width:850px;margin:auto">${esc(d.doc||'')}</pre>`);
+}
+
+resize();
+refreshAll();
+loop();
 </script>
 </body>
 </html>
