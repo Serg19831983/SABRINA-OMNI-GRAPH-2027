@@ -1,14 +1,17 @@
-# SABRINA OMNI-GRAPH 2027 // APEX COMMAND
-**Autonomous Local-First GraphRAG, CUDA Tensor Analytics & Multimodal Document Intelligence Engine.**
-SABRINA OMNI-GRAPH 2027 transforms unstructured legal filings, corporate registries, scanned PDFs, and photos into verifiable knowledge graphs-running 100% locally on NVIDIA GPUs with zero cloud dependencies and native **Model Context Protocol (MCP)** support.
-## Key Capabilities
-- **Interactive Force-Directed Graph (Canvas):** Real-time node physics, shortest-path beneficiary tracing (BFS pathfinding), and temporal edge filtering.
-- **Local Multimodal AI Council (Ollama):** Parallel entity/relation extraction from text, PDFs, and document screenshots (`qwen2.5vl:7b` + `gemma4-gpu`).
-- **CUDA Tensor Link Discovery:** Dense cosine similarity matrix computation on NVIDIA CUDA cores (`nomic-embed-text` + PyTorch) to uncover non-obvious latent links (`CUDA_LATENT` edges).
-- **Hybrid GraphRAG:** SQLite FTS5 exact keyword search + vector semantic search (RRF), community clustering, and contradiction detection.
-- **MCP Server (`/mcp`):** Standard JSON-RPC 2.0 Model Context Protocol endpoint for external AI agents.
-## Quick Start (Windows 10/11 + NVIDIA GPU 8-12GB VRAM)
-1. Pull local models: `ollama pull qwen2.5:14b`, `ollama pull qwen2.5vl:7b`, `ollama pull nomic-embed-text`
-2. Clone repository: `git clone https://github.com`
-3. Install & Launch: `.\install.ps1` then `.\START_ALL_2027.ps1`
-4. Open `http://127.0.0.1:5050`
+# SABRINA OMNI-GRAPH 2027 // GLOBAL ENTERPRISE EDITION (v2027.600)
+[![Release](https://shields.io)](https://github.com)
+[![CUDA](https://shields.io)](https://nvidia.com)
+[![License: MIT](https://shields.io)](LICENSE)
+**SABRINA OMNI-GRAPH 2027** is a privacy-first, local-to-cloud **GraphRAG, CUDA Vector Search, and Multimodal OSINT Intelligence Platform**. Built on Python, PyTorch CUDA, SQLite WAL/FTS5, and Ollama (gemma4-gpu, qwen2.5vl:7b, 
+omic-embed-text), it transforms unstructured PDFs, legal records, and document scans into interactive knowledge graphs.
+## Key Capabilities (32 Enterprise Endpoints)
+- **GPU-Accelerated GraphRAG:** PyTorch CUDA tensor cosine similarity (cuda_vec_engine.py), Hybrid RRF search, BFS shortest-path discovery (/api/path), and automated conflict/risk auditing (/api/audit, /api/risks).
+- **Multimodal Vision OCR & Ingestion:** Batch document & image extraction via qwen2.5vl:7b (/api/import_img, /api/import_pdf), live web OSINT connector (/api/web_osint), and background INBOX/ watcher.
+- **Enterprise Export & MCP Server:** Native JSON-RPC 2.0 Model Context Protocol (/mcp), 1-click **Word (.docx)**, **Markdown (.md)**, **Excel (.csv)**, standalone offline HTML graph (/export.html), and public demo mode (demo_public_2027.db).
+## Quick Start
+```bash
+git clone https://github.com
+cd SABRINA-OMNI-GRAPH-2027
+.\install.ps1
+.\START_ALL_2027.ps1
+```
